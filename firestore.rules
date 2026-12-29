@@ -1,0 +1,190 @@
+rules_version = '2';
+
+// HALA-MITRA Cloud Firestore Security Rules
+// Deploy with: firebase deploy --only firestore:rules
+//
+// SECURITY GUARANTEES:
+// 1. Unauthenticated users cannot read or write private records.
+// 2. Users CANNOT change their own role to 'admin', change their uid,
+//    toggle isActive, or self-verify as a vendor.
+// 3. Admins are verified using Firebase Custom Claims (request.auth.token.admin == true)
+//    OR a trusted server-assigned role == 'admin' document created via Firebase Console/Admin SDK.
+// 4. Vendors manage only their own machinery (and cannot transfer vendorId) and maintenance logs.
+// 5. Bookings are visible only to the involved farmer, vendor, or an admin.
+//    Farmers can only create 'Pending' bookings and can only cancel their own 'Pending' bookings.
+// 6. Sensor telemetry writes are restricted to trusted backend / Admin SDK only.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+    }
+
+    // ---- USERS ----
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+
+      // Users can create their own profile ONLY as 'farmer' or 'vendor' (never 'admin'),
+      // and vendors cannot mark themselves as verified.
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.role in ['farmer', 'vendor']
+        && request.resource.data.isActive == true
+        && (request.resource.data.role == 'farmer' || request.resource.data.isVerified == false);
+
+      // Users may update basic contact info, but CANNOT alter uid, role, isVerified, or isActive.
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.isVerified == resource.data.isVerified
+        && request.resource.data.isActive == resource.data.isActive
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---- FARMERS ----
+    match /farmers/{farmerId} {
+      allow read: if isOwner(farmerId) || isAdmin();
+      allow create: if isOwner(farmerId)
+        && request.resource.data.uid == farmerId
+        && request.resource.data.role == 'farmer';
+      allow update: if isAdmin() || (
+        isOwner(farmerId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ---- VENDORS ----
+    match /vendors/{vendorId} {
+      allow read: if isSignedIn();
+      allow create: if isOwner(vendorId)
+        && request.resource.data.uid == vendorId
+        && request.resource.data.role == 'vendor'
+        && request.resource.data.isVerified == false;
+      allow update: if isAdmin() || (
+        isOwner(vendorId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.isVerified == resource.data.isVerified
+        && request.resource.data.role == resource.data.role
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ---- MACHINERY ----
+    // Signed-in users can browse listings; only the owning vendor or admin can modify.
+    match /machinery/{machineryId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.vendorId == request.auth.uid;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.vendorId == request.auth.uid
+        && request.resource.data.vendorId == resource.data.vendorId
+      );
+      allow delete: if isAdmin() || (
+        isSignedIn()
+        && resource.data.vendorId == request.auth.uid
+      );
+    }
+
+    // ---- BOOKINGS ----
+    match /bookings/{bookingId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.farmerId == request.auth.uid)
+        || (isSignedIn() && resource.data.vendorId == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.farmerId == request.auth.uid
+        && request.resource.data.status == 'Pending';
+
+      allow update: if isAdmin()
+        || (
+          isSignedIn()
+          && resource.data.vendorId == request.auth.uid
+          && request.resource.data.farmerId == resource.data.farmerId
+          && request.resource.data.vendorId == resource.data.vendorId
+        )
+        || (
+          isSignedIn()
+          && resource.data.farmerId == request.auth.uid
+          && resource.data.status == 'Pending'
+          && request.resource.data.status == 'Cancelled'
+          && request.resource.data.farmerId == resource.data.farmerId
+          && request.resource.data.vendorId == resource.data.vendorId
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // ---- NOTIFICATIONS ----
+    match /notifications/{notificationId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll(['userId', 'title', 'message', 'isRead']);
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+      );
+      allow delete: if isAdmin();
+    }
+
+    // ---- MAINTENANCE ----
+    match /maintenance/{recordId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.vendorId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.vendorId == request.auth.uid;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.vendorId == request.auth.uid
+        && request.resource.data.vendorId == resource.data.vendorId
+      );
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.vendorId == request.auth.uid);
+    }
+
+    // ---- SENSOR DATA (ESP8266 Telemetry) ----
+    // Authenticated users can read readings; ONLY trusted backend / Admin SDK
+    // (or authenticated IoT gateway service account) can write telemetry.
+    match /sensor_data/{deviceId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---- COMPLAINTS ----
+    match /complaints/{complaintId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'Open';
+      allow update, delete: if isAdmin();
+    }
+
+    // Deny access to any undefined collections by default.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
