@@ -4,10 +4,12 @@ import 'package:intl/intl.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../models/sensor_model.dart';
+import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_localizations.dart';
 import '../../widgets/agri_background.dart';
-import '../../widgets/demo_banner.dart';
+import '../../widgets/language_switcher.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/status_badge.dart';
 
@@ -17,16 +19,32 @@ import '../../widgets/status_badge.dart';
 /// - u-blox NEO-6M GPS module
 /// - DHT22 temperature & humidity sensor
 /// - Vibration sensor
-/// - Gyroscope (tilt angle)
+/// - MPU6050 Gyroscope (tilt angle)
 /// - RTC module (timestamp)
 /// - OLED display
 ///
-/// Uses OpenStreetMap via flutter_map (FREE, no paid API key required).
-/// Clearly labels sample data whenever real ESP8266 readings are absent.
+/// Displays ONLY actual registered hardware readings from Firestore.
+/// When no hardware is connected, displays a clean green-and-white empty state
+/// without fabricated coordinates, sample readings, or fake online statuses.
 class MonitoringDashboardScreen extends StatefulWidget {
   final bool embedded;
 
-  const MonitoringDashboardScreen({super.key, this.embedded = false});
+  /// Optional test stream override for unit/widget testing hardware states.
+  final Stream<List<SensorDataModel>>? sensorStreamOverride;
+
+  /// Optional test machinery IDs override for association validation in tests.
+  final Set<String>? validMachineryIdsOverride;
+
+  /// Optional clock override for freshness testing.
+  final DateTime Function()? nowProvider;
+
+  const MonitoringDashboardScreen({
+    super.key,
+    this.embedded = false,
+    this.sensorStreamOverride,
+    this.validMachineryIdsOverride,
+    this.nowProvider,
+  });
 
   @override
   State<MonitoringDashboardScreen> createState() =>
@@ -36,34 +54,97 @@ class MonitoringDashboardScreen extends StatefulWidget {
 class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
   final MapController _mapController = MapController();
   int _selectedIndex = 0;
+  Set<String>? _validMachineryIds;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _loadValidMachineryIds();
+  }
+
+  Future<void> _loadValidMachineryIds() async {
+    if (widget.validMachineryIdsOverride != null) {
+      _validMachineryIds = widget.validMachineryIdsOverride;
+      return;
+    }
+    final db = context.read<DatabaseService>();
+    final user = context.read<AuthService>().currentUser;
+    final vendorFilter = (user != null && user.isVendor) ? user.uid : null;
+    final machines = await db.getMachinery(vendorId: vendorFilter);
+    if (!mounted) return;
+    setState(() {
+      _validMachineryIds = machines.map((m) => m.id).toSet();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
+    final user = context.watch<AuthService>().currentUser;
+    final vendorFilter = (user != null && user.isVendor) ? user.uid : null;
+
+    final stream = widget.sensorStreamOverride ??
+        db.streamSensorReadings(vendorId: vendorFilter);
 
     final content = StreamBuilder<List<SensorDataModel>>(
-      stream: db.streamSensorReadings(includeDemoFallback: true),
+      stream: stream,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading monitoring data...');
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return LoadingWidget(message: l10n.tr('loading_monitoring'));
         }
-        final devices = snapshot.data ?? [];
+
+        final now = (widget.nowProvider ?? DateTime.now)();
+        final rawDevices = snapshot.data ?? const <SensorDataModel>[];
+        final validIds = _validMachineryIds;
+
+        // Keep only non-sample, registered devices associated with a machinery record
+        // (and scoped to vendor when logged in as vendor).
+        final devices = rawDevices.where((d) {
+          if (d.isSampleData) return false;
+          if (!d.isRegistered || d.deviceId.trim().isEmpty) return false;
+          if (d.machineryId.trim().isEmpty) return false;
+          if (vendorFilter != null &&
+              d.vendorId.isNotEmpty &&
+              d.vendorId != vendorFilter) {
+            return false;
+          }
+          if (validIds != null &&
+              validIds.isNotEmpty &&
+              !validIds.contains(d.machineryId)) {
+            return false;
+          }
+          return true;
+        }).toList();
+
+        // 1. WHEN NO HARDWARE IS CONNECTED / REGISTERED:
+        // Hide maps, coordinates, sensor cards, and sample devices; show clean empty state.
         if (devices.isEmpty) {
-          return const EmptyStateWidget(
-            icon: Icons.sensors_off,
-            title: 'No monitoring devices registered',
-            subtitle:
-                'Connect your ESP8266 NodeMCU unit using docs/ESP8266_INTEGRATION.md.',
-          );
+          return _buildNoHardwareEmptyState(l10n);
         }
 
         if (_selectedIndex >= devices.length) _selectedIndex = 0;
         final selected = devices[_selectedIndex];
-        final isSample = devices.any((d) => d.isSampleData);
+        final isSelectedConnected = selected.isDeviceConnectedAt(
+          now,
+          validMachineryIds:
+              (validIds != null && validIds.isNotEmpty) ? validIds : null,
+        );
         final isWide = MediaQuery.of(context).size.width >= 950;
         final timeFmt = DateFormat('dd MMM yyyy, hh:mm:ss a');
 
-        final mapCard = Container(
+        // Connected devices that have a valid GPS fix can appear as markers.
+        final mapDevices = devices.where((d) {
+          final connected = d.isDeviceConnectedAt(
+            now,
+            validMachineryIds:
+                (validIds != null && validIds.isNotEmpty) ? validIds : null,
+          );
+          return connected && d.hasGpsFix;
+        }).toList();
+
+        final Widget mapCard = Container(
           height: 360,
           decoration: BoxDecoration(
             color: Colors.white,
@@ -71,70 +152,135 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
             border: Border.all(color: AppColors.border),
           ),
           clipBehavior: Clip.antiAlias,
-          child: FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: LatLng(selected.latitude, selected.longitude),
-              initialZoom: 12.5,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.halamitra.app',
-              ),
-              MarkerLayer(
-                markers: devices.asMap().entries.map((entry) {
-                  final i = entry.key;
-                  final d = entry.value;
-                  final active = i == _selectedIndex;
-                  return Marker(
-                    point: LatLng(d.latitude, d.longitude),
-                    width: active ? 52 : 42,
-                    height: active ? 52 : 42,
-                    child: GestureDetector(
-                      onTap: () => setState(() => _selectedIndex = i),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: d.isOnline
-                              ? (active
-                                  ? AppColors.primaryDark
-                                  : AppColors.primary)
-                              : AppColors.error,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 6,
-                            ),
-                          ],
+          child: (!isSelectedConnected || !selected.hasGpsFix)
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: const BoxDecoration(
+                            color: AppColors.paleGreen,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            isSelectedConnected
+                                ? Icons.gps_off
+                                : Icons.wifi_off,
+                            size: 34,
+                            color: AppColors.primaryDark,
+                          ),
                         ),
-                        child: const Icon(
-                          Icons.agriculture,
-                          color: Colors.white,
-                          size: 22,
+                        const SizedBox(height: 12),
+                        Text(
+                          isSelectedConnected
+                              ? l10n.tr('gps_unavailable')
+                              : l10n.tr('device_offline'),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryDark,
+                          ),
                         ),
-                      ),
+                        const SizedBox(height: 6),
+                        Text(
+                          isSelectedConnected
+                              ? l10n.trParams(
+                                  'waiting_gps_fix',
+                                  {'id': selected.deviceId},
+                                )
+                              : l10n.trParams(
+                                  'offline_msg',
+                                  {'id': selected.deviceId},
+                                ),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
+                  ),
+                )
+              : FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter:
+                        LatLng(selected.latitude!, selected.longitude!),
+                    initialZoom: 12.5,
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.halamitra.app',
+                    ),
+                    MarkerLayer(
+                      markers: mapDevices.map((d) {
+                        final active = d.deviceId == selected.deviceId;
+                        return Marker(
+                          point: LatLng(d.latitude!, d.longitude!),
+                          width: active ? 52 : 42,
+                          height: active ? 52 : 42,
+                          child: GestureDetector(
+                            onTap: () {
+                              final idx = devices.indexOf(d);
+                              if (idx != -1) {
+                                setState(() => _selectedIndex = idx);
+                              }
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? AppColors.primaryDark
+                                    : AppColors.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 2.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.25),
+                                    blurRadius: 6,
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.agriculture,
+                                color: Colors.white,
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
         );
 
         final deviceList = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Connected Hardware Units',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            Text(
+              l10n.tr('connected_hardware_units'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             ...devices.asMap().entries.map((entry) {
               final i = entry.key;
               final d = entry.value;
               final isSelected = i == _selectedIndex;
+              final dConnected = d.isDeviceConnectedAt(
+                now,
+                validMachineryIds: (validIds != null && validIds.isNotEmpty)
+                    ? validIds
+                    : null,
+              );
               return Card(
                 elevation: 0,
                 margin: const EdgeInsets.only(bottom: 10),
@@ -149,18 +295,19 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                 child: ListTile(
                   onTap: () {
                     setState(() => _selectedIndex = i);
-                    _mapController.move(
-                      LatLng(d.latitude, d.longitude),
-                      13.0,
-                    );
+                    if (dConnected && d.hasGpsFix) {
+                      _mapController.move(
+                        LatLng(d.latitude!, d.longitude!),
+                        13.0,
+                      );
+                    }
                   },
                   leading: CircleAvatar(
-                    backgroundColor: d.isOnline
-                        ? AppColors.successBg
-                        : AppColors.errorBg,
+                    backgroundColor:
+                        dConnected ? AppColors.successBg : AppColors.errorBg,
                     child: Icon(
                       Icons.sensors,
-                      color: d.isOnline ? AppColors.success : AppColors.error,
+                      color: dConnected ? AppColors.success : AppColors.error,
                     ),
                   ),
                   title: Text(
@@ -168,17 +315,56 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
-                    'Device: ${d.deviceId}\n${d.isSampleData ? "SAMPLE DEMO DATA" : "Live Firestore Data"}',
+                    '${l10n.trParams('device_id_label', {'id': d.deviceId})}\n${dConnected ? l10n.tr('live_firebase_data') : l10n.tr('status_offline')}',
                     style: const TextStyle(fontSize: 12),
                   ),
                   trailing: StatusBadge.fromStatus(
-                    d.isOnline ? 'Online' : 'Offline',
+                    dConnected ? 'Online' : 'Offline',
                   ),
                 ),
               );
             }),
           ],
         );
+
+        final unavail = l10n.tr('unavailable');
+        final tempValue = (isSelectedConnected && selected.hasTemperature)
+            ? '${selected.temperatureC!.toStringAsFixed(1)} °C'
+            : unavail;
+        final humidityValue = (isSelectedConnected && selected.hasHumidity)
+            ? '${selected.humidityPercent!.toStringAsFixed(1)} %'
+            : unavail;
+        final vibrationValue = (isSelectedConnected && selected.hasVibration)
+            ? l10n.trStatus(selected.vibrationStatus!)
+            : unavail;
+        final String workingTiltValue;
+        if (!isSelectedConnected ||
+            (!selected.hasWorkingStatus && !selected.hasGyro)) {
+          workingTiltValue = unavail;
+        } else {
+          final statusPart = selected.hasWorkingStatus
+              ? l10n.trStatus(selected.workingStatus!)
+              : unavail;
+          final gyroPart = selected.hasGyro
+              ? '${selected.tiltAngle!.toStringAsFixed(1)}°'
+              : unavail;
+          workingTiltValue = '$statusPart • $gyroPart';
+        }
+
+        final latValue = (isSelectedConnected && selected.hasGpsFix)
+            ? selected.latitude!.toStringAsFixed(6)
+            : unavail;
+        final lonValue = (isSelectedConnected && selected.hasGpsFix)
+            ? selected.longitude!.toStringAsFixed(6)
+            : unavail;
+        final locValue = (isSelectedConnected &&
+                selected.hasGpsFix &&
+                selected.locationLabel != null)
+            ? selected.locationLabel!
+            : unavail;
+        final updatedValue = selected.lastUpdated != null
+            ? timeFmt.format(selected.lastUpdated!)
+            : unavail;
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(20),
@@ -191,35 +377,20 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'GPS & Machinery Health Monitoring',
-                          style: TextStyle(
+                          l10n.tr('gps_monitoring_title'),
+                          style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                       ),
-                      StatusBadge(
-                        text: isSample
-                            ? 'DEMONSTRATION DATA'
-                            : 'LIVE FIREBASE DATA',
-                        color: isSample ? AppColors.warning : AppColors.success,
-                        backgroundColor: isSample
-                            ? AppColors.warningBg
-                            : AppColors.successBg,
+                      StatusBadge.fromStatus(
+                        isSelectedConnected ? 'Online' : 'Offline',
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  if (isSample)
-                    const DemoBanner(
-                      customMessage:
-                          'DEMONSTRATION MODE: No live ESP8266 sensor records found in Firestore yet. '
-                          'The coordinates, temperature, humidity, vibration, and tilt readings below '
-                          'are SAMPLE data for project demonstration. Follow docs/ESP8266_INTEGRATION.md '
-                          'to send real NodeMCU telemetry.',
-                    ),
                   const SizedBox(height: 16),
 
                   // Sensor KPI Cards for selected machine
@@ -239,9 +410,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                             width: w,
                             child: _SensorMetricCard(
                               icon: Icons.thermostat,
-                              label: 'Temperature (DHT22)',
-                              value:
-                                  '${selected.temperatureC.toStringAsFixed(1)} °C',
+                              label: l10n.tr('temp_dht22'),
+                              value: tempValue,
                               color: AppColors.warning,
                             ),
                           ),
@@ -249,9 +419,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                             width: w,
                             child: _SensorMetricCard(
                               icon: Icons.water_drop_outlined,
-                              label: 'Humidity (DHT22)',
-                              value:
-                                  '${selected.humidityPercent.toStringAsFixed(1)} %',
+                              label: l10n.tr('humidity_dht22'),
+                              value: humidityValue,
                               color: AppColors.info,
                             ),
                           ),
@@ -259,9 +428,10 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                             width: w,
                             child: _SensorMetricCard(
                               icon: Icons.vibration,
-                              label: 'Vibration Sensor',
-                              value: selected.vibrationStatus,
-                              color: selected.vibrationDetected
+                              label: l10n.tr('vibration_sensor'),
+                              value: vibrationValue,
+                              color: (isSelectedConnected &&
+                                      selected.vibrationDetected == true)
                                   ? AppColors.warning
                                   : AppColors.success,
                             ),
@@ -270,9 +440,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                             width: w,
                             child: _SensorMetricCard(
                               icon: Icons.screen_rotation,
-                              label: 'Working / Tilt (Gyro)',
-                              value:
-                                  '${selected.workingStatus} • ${selected.tiltAngle.toStringAsFixed(1)}°',
+                              label: l10n.tr('working_tilt_gyro'),
+                              value: workingTiltValue,
                               color: AppColors.primary,
                             ),
                           ),
@@ -294,18 +463,32 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                       spacing: 20,
                       runSpacing: 10,
                       children: [
-                        _inlineInfo(Icons.gps_fixed, 'Latitude',
-                            selected.latitude.toStringAsFixed(6)),
-                        _inlineInfo(Icons.explore_outlined, 'Longitude',
-                            selected.longitude.toStringAsFixed(6)),
-                        _inlineInfo(Icons.location_on_outlined, 'GPS Location',
-                            selected.locationLabel),
-                        _inlineInfo(Icons.schedule, 'Last Updated (RTC)',
-                            timeFmt.format(selected.lastUpdated)),
+                        _inlineInfo(
+                          Icons.gps_fixed,
+                          l10n.tr('latitude'),
+                          latValue,
+                        ),
+                        _inlineInfo(
+                          Icons.explore_outlined,
+                          l10n.tr('longitude'),
+                          lonValue,
+                        ),
+                        _inlineInfo(
+                          Icons.location_on_outlined,
+                          l10n.tr('gps_location'),
+                          locValue,
+                        ),
+                        _inlineInfo(
+                          Icons.schedule,
+                          l10n.tr('last_updated_rtc'),
+                          updatedValue,
+                        ),
                         _inlineInfo(
                           Icons.wifi,
-                          'Device Status',
-                          selected.isOnline ? 'Connected' : 'Offline',
+                          l10n.tr('device_status'),
+                          isSelectedConnected
+                              ? l10n.tr('status_connected')
+                              : l10n.tr('status_offline'),
                         ),
                       ],
                     ),
@@ -339,17 +522,15 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                         color: AppColors.primary.withValues(alpha: 0.25),
                       ),
                     ),
-                    child: const Row(
+                    child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.memory, color: AppColors.primaryDark),
-                        SizedBox(width: 12),
+                        const Icon(Icons.memory, color: AppColors.primaryDark),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'ESP8266 Cloud Integration Ready: Never place Firebase Admin private keys inside Flutter app code. '
-                            'Your NodeMCU sends JSON telemetry securely to Cloud Firestore / a secure HTTPS Cloud Function endpoint. '
-                            'Complete sample wiring & Arduino upload instructions are saved in docs/ESP8266_INTEGRATION.md.',
-                            style: TextStyle(
+                            l10n.tr('esp_ready_note'),
+                            style: const TextStyle(
                               fontSize: 13,
                               height: 1.45,
                               color: AppColors.primaryDark,
@@ -375,9 +556,96 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         backgroundColor: AppColors.primaryDark,
         foregroundColor: Colors.white,
         surfaceTintColor: AppColors.primaryDark,
-        title: const Text('GPS & Machinery Monitoring'),
+        title: Text(l10n.tr('gps_monitoring_title')),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: LanguageSwitcher(darkBackground: true)),
+          ),
+        ],
       ),
       body: AgriBackground(landscapeOpacity: 0.22, child: content),
+    );
+  }
+
+  Widget _buildNoHardwareEmptyState(AppLocalizations l10n) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryDark.withValues(alpha: 0.06),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: const BoxDecoration(
+                    color: AppColors.paleGreen,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.sensors_off,
+                    size: 44,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  l10n.tr('no_hardware_title'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  l10n.tr('no_hardware_msg'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    height: 1.45,
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const StatusBadge(
+                  text: 'Waiting for Hardware Setup',
+                  color: AppColors.primaryDark,
+                  backgroundColor: AppColors.paleGreen,
+                  icon: Icons.schedule,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  l10n.tr('no_hardware_sub'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

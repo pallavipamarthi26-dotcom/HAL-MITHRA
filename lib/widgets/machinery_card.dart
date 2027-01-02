@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../models/machinery_model.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_constants.dart';
+import '../utils/app_localizations.dart';
 import 'status_badge.dart';
 
 /// Reusable responsive card representing an agricultural machine.
@@ -75,7 +77,9 @@ class MachineryCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Text(
-                        machinery.category,
+                        context.watch<AppLocalizations>().trCategory(
+                          machinery.category,
+                        ),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -221,7 +225,7 @@ class MachineryCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              machinery.category,
+              AppLocalizations().trCategory(machinery.category),
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.primaryDark,

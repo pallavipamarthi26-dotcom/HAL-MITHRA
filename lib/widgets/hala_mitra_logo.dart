@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_localizations.dart';
 
 /// Tractor-and-leaf agricultural logo for HALA-MITRA in the strict green palette.
 class HalaMitraLogo extends StatelessWidget {
@@ -58,31 +60,37 @@ class HalaMitraLogo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         badge,
-        const SizedBox(width: 10),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'HALA-MITRA',
-              style: TextStyle(
-                fontSize: size * 0.43,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-                color: lightText ? Colors.white : AppColors.primaryDark,
+        const SizedBox(width: 8),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.watch<AppLocalizations>().tr('app_name'),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: size * 0.43,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                  color: lightText ? Colors.white : AppColors.primaryDark,
+                ),
               ),
-            ),
-            Text(
-              'Smart Agri Rental',
-              style: TextStyle(
-                fontSize: size * 0.24,
-                fontWeight: FontWeight.w600,
-                color: lightText
-                    ? AppColors.primaryLight
-                    : AppColors.textSecondary,
+              Text(
+                context.watch<AppLocalizations>().tr('app_short_tagline'),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: size * 0.24,
+                  fontWeight: FontWeight.w600,
+                  color: lightText
+                      ? AppColors.primaryLight
+                      : AppColors.textSecondary,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );

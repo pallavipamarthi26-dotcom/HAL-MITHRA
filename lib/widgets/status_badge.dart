@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_localizations.dart';
 
 /// Strict green-family colour-coded pill badge for statuses.
 class StatusBadge extends StatelessWidget {
@@ -78,6 +80,8 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.watch<AppLocalizations>();
+    final displayText = l10n.trStatus(text);
     final fg = color ?? AppColors.primaryDark;
     final bg = backgroundColor ?? AppColors.paleGreen;
     return Container(
@@ -99,7 +103,7 @@ class StatusBadge extends StatelessWidget {
             const SizedBox(width: 4),
           ],
           Text(
-            text,
+            displayText,
             style: TextStyle(
               color: fg,
               fontSize: 11.5,

@@ -15,6 +15,7 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/demo_banner.dart';
 import '../../widgets/hala_mitra_logo.dart';
+import '../../widgets/language_switcher.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/machinery_card.dart';
 import '../../widgets/notifications_view.dart';
@@ -57,39 +58,40 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthService>();
+    final l10n = context.watch<AppLocalizations>();
     final user = auth.currentUser;
     final isWide = MediaQuery.of(context).size.width >= 900;
 
-    final destinations = const [
+    final destinations = [
       NavigationRailDestination(
-        icon: Icon(Icons.dashboard_outlined),
-        selectedIcon: Icon(Icons.dashboard),
-        label: Text('Dashboard'),
+        icon: const Icon(Icons.dashboard_outlined),
+        selectedIcon: const Icon(Icons.dashboard),
+        label: Text(l10n.tr('nav_dashboard')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.search),
-        selectedIcon: Icon(Icons.search),
-        label: Text('Search'),
+        icon: const Icon(Icons.search),
+        selectedIcon: const Icon(Icons.search),
+        label: Text(l10n.tr('nav_search')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.receipt_long_outlined),
-        selectedIcon: Icon(Icons.receipt_long),
-        label: Text('Bookings'),
+        icon: const Icon(Icons.receipt_long_outlined),
+        selectedIcon: const Icon(Icons.receipt_long),
+        label: Text(l10n.tr('nav_bookings')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.gps_fixed_outlined),
-        selectedIcon: Icon(Icons.gps_fixed),
-        label: Text('Tracking'),
+        icon: const Icon(Icons.gps_fixed_outlined),
+        selectedIcon: const Icon(Icons.gps_fixed),
+        label: Text(l10n.tr('nav_tracking')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.notifications_outlined),
-        selectedIcon: Icon(Icons.notifications),
-        label: Text('Alerts'),
+        icon: const Icon(Icons.notifications_outlined),
+        selectedIcon: const Icon(Icons.notifications),
+        label: Text(l10n.tr('nav_alerts')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.person_outline),
-        selectedIcon: Icon(Icons.person),
-        label: Text('Profile'),
+        icon: const Icon(Icons.person_outline),
+        selectedIcon: const Icon(Icons.person),
+        label: Text(l10n.tr('nav_profile')),
       ),
     ];
 
@@ -122,12 +124,14 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
         surfaceTintColor: AppColors.primaryDark,
         title: const HalaMitraLogo(size: 32, lightText: true),
         actions: [
+          const Center(child: LanguageSwitcher(darkBackground: true)),
+          const SizedBox(width: 8),
           if (user != null)
             Center(
               child: Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: Text(
-                  isWide ? user.fullName : 'Farmer',
+                  isWide ? user.fullName : l10n.tr('role_farmer'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
                     color: Colors.white,
@@ -136,7 +140,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               ),
             ),
           IconButton(
-            tooltip: 'Logout',
+            tooltip: l10n.tr('logout'),
             icon: const Icon(Icons.logout, color: AppColors.primaryLight),
             onPressed: _logout,
           ),
@@ -174,30 +178,30 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           : NavigationBar(
               selectedIndex: _tabIndex,
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.dashboard_outlined),
-                  label: 'Home',
+                  icon: const Icon(Icons.dashboard_outlined),
+                  label: l10n.tr('nav_home'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.search),
-                  label: 'Search',
+                  icon: const Icon(Icons.search),
+                  label: l10n.tr('nav_search'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.receipt_long_outlined),
-                  label: 'Bookings',
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: l10n.tr('nav_bookings'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.gps_fixed_outlined),
-                  label: 'GPS',
+                  icon: const Icon(Icons.gps_fixed_outlined),
+                  label: l10n.tr('nav_gps'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.notifications_outlined),
-                  label: 'Alerts',
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: l10n.tr('nav_alerts'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  label: 'Profile',
+                  icon: const Icon(Icons.person_outline),
+                  label: l10n.tr('nav_profile'),
                 ),
               ],
             ),
@@ -208,6 +212,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
     final user = context.watch<AuthService>().currentUser;
     final db = context.watch<DatabaseService>();
     final bookingService = context.watch<BookingService>();
+    final l10n = context.watch<AppLocalizations>();
 
     return FutureBuilder<List<dynamic>>(
       future: Future.wait([
@@ -216,7 +221,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
       ]),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading farmer dashboard...');
+          return LoadingWidget(message: l10n.tr('loading_farmer_dashboard'));
         }
         final machinery = (snapshot.data?[0] as List<MachineryModel>?) ?? [];
         final bookings = (snapshot.data?[1] as List<BookingModel>?) ?? [];
@@ -263,9 +268,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                             color: Colors.white.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Text(
-                            'HALA-MITRA • FARMER PORTAL',
-                            style: TextStyle(
+                          child: Text(
+                            l10n.tr('farmer_portal'),
+                            style: const TextStyle(
                               color: AppColors.primaryLight,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -275,7 +280,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Welcome, ${user?.fullName ?? 'Farmer'}',
+                          l10n.trParams('welcome_name', {
+                            'name': user?.fullName ?? l10n.tr('role_farmer'),
+                          }),
                           style: const TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.w800,
@@ -284,7 +291,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Location: ${user?.locationText ?? 'Not set'}',
+                          l10n.trParams('location_label', {
+                            'location': user?.locationText ?? l10n.tr('not_set'),
+                          }),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.9),
                             fontSize: 13.5,
@@ -301,9 +310,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                             ),
                           ),
                           icon: const Icon(Icons.search, size: 18),
-                          label: const Text(
-                            'Search Machinery',
-                            style: TextStyle(fontWeight: FontWeight.w700),
+                          label: Text(
+                            l10n.tr('search_machinery'),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -353,7 +362,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Available Machinery',
+                          title: l10n.tr('available_machinery'),
                           value: '$availableCount',
                           icon: Icons.agriculture,
                         ),
@@ -361,7 +370,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Total Bookings',
+                          title: l10n.tr('total_bookings'),
                           value: '${bookings.length}',
                           icon: Icons.receipt_long,
                           color: AppColors.info,
@@ -370,7 +379,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Pending Requests',
+                          title: l10n.tr('pending_requests'),
                           value: '$pendingCount',
                           icon: Icons.pending_actions,
                           color: AppColors.warning,
@@ -379,7 +388,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Completed Rentals',
+                          title: l10n.tr('completed_rentals'),
                           value: '$completedCount',
                           icon: Icons.check_circle_outline,
                           color: AppColors.success,
@@ -393,13 +402,16 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Featured Available Machinery',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  Text(
+                    l10n.tr('featured_available'),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   TextButton(
                     onPressed: () => setState(() => _tabIndex = 1),
-                    child: const Text('Search All'),
+                    child: Text(l10n.tr('search_all')),
                   ),
                 ],
               ),
@@ -409,22 +421,25 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Recent Bookings',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  Text(
+                    l10n.tr('recent_bookings'),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   TextButton(
                     onPressed: () => setState(() => _tabIndex = 2),
-                    child: const Text('View History'),
+                    child: Text(l10n.tr('view_history')),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               if (bookings.isEmpty)
-                const EmptyStateWidget(
+                EmptyStateWidget(
                   icon: Icons.event_note_outlined,
-                  title: 'No bookings yet',
-                  subtitle: 'Browse available machinery to send your first request.',
+                  title: l10n.tr('no_bookings_yet'),
+                  subtitle: l10n.tr('no_bookings_subtitle'),
                 )
               else
                 ...bookings.take(3).map((b) => _bookingTile(b, allowCancel: false)),
@@ -437,13 +452,14 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
 
   Widget _buildSearchMachinery() {
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
     final dateFmt = DateFormat('dd MMM yyyy');
 
     return FutureBuilder<List<MachineryModel>>(
       future: db.getMachinery(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading machinery...');
+          return LoadingWidget(message: l10n.tr('loading_machinery'));
         }
         final all = snapshot.data ?? [];
         final filtered = all.where((m) {
@@ -474,9 +490,12 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Search Agricultural Machinery',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              Text(
+                l10n.tr('search_agri_machinery'),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 14),
               Container(
@@ -490,7 +509,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                   children: [
                     CustomTextField(
                       controller: _searchCtrl,
-                      label: 'Search by machinery name or model',
+                      label: l10n.tr('search_hint'),
                       prefixIcon: Icons.search,
                       onChanged: (v) => setState(() => _searchQuery = v),
                     ),
@@ -504,7 +523,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                           child: DropdownButtonFormField<String>(
                             initialValue: _selectedActivity,
                             decoration: InputDecoration(
-                              labelText: 'Activity',
+                              labelText: l10n.tr('activity'),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(10),
                               ),
@@ -516,7 +535,10 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                             items: ['All', ...AppConstants.agriculturalActivities]
                                 .map((a) => DropdownMenuItem(
                                       value: a,
-                                      child: Text(a, overflow: TextOverflow.ellipsis),
+                                      child: Text(
+                                        l10n.trActivity(a),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
                                     ))
                                 .toList(),
                             onChanged: (v) {
@@ -530,7 +552,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                           width: 175,
                           child: CustomTextField(
                             controller: _villageCtrl,
-                            label: 'Village',
+                            label: l10n.tr('village'),
                             prefixIcon: Icons.home_outlined,
                             onChanged: (_) => setState(() {}),
                           ),
@@ -539,7 +561,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                           width: 175,
                           child: CustomTextField(
                             controller: _districtCtrl,
-                            label: 'District',
+                            label: l10n.tr('district'),
                             prefixIcon: Icons.location_city_outlined,
                             onChanged: (_) => setState(() {}),
                           ),
@@ -562,7 +584,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                             },
                             child: InputDecorator(
                               decoration: InputDecoration(
-                                labelText: 'Rental Date',
+                                labelText: l10n.tr('rental_date'),
                                 prefixIcon: const Icon(
                                   Icons.calendar_today,
                                   size: 18,
@@ -578,7 +600,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                               ),
                               child: Text(
                                 _filterDate == null
-                                    ? 'Any date'
+                                    ? l10n.tr('any_date')
                                     : dateFmt.format(_filterDate!),
                               ),
                             ),
@@ -596,7 +618,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              label: Text(cat),
+                              label: Text(l10n.trCategory(cat)),
                               selected: selected,
                               selectedColor: AppColors.softGreen,
                               onSelected: (_) =>
@@ -611,7 +633,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                '${filtered.length} machine(s) found',
+                l10n.trParams('machines_found', {
+                  'count': '${filtered.length}',
+                }),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
@@ -619,10 +643,10 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               ),
               const SizedBox(height: 10),
               if (filtered.isEmpty)
-                const EmptyStateWidget(
+                EmptyStateWidget(
                   icon: Icons.search_off,
-                  title: 'No matching machinery found',
-                  subtitle: 'Try clearing some filters or selecting "All".',
+                  title: l10n.tr('no_matching_machinery'),
+                  subtitle: l10n.tr('no_matching_subtitle'),
                 )
               else
                 _machineryGrid(filtered),
@@ -634,6 +658,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   }
 
   Widget _machineryGrid(List<MachineryModel> items) {
+    final l10n = context.watch<AppLocalizations>();
     return LayoutBuilder(
       builder: (context, constraints) {
         final cols = constraints.maxWidth >= 1050
@@ -651,7 +676,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                   width: w,
                   child: MachineryCard(
                     machinery: m,
-                    actionLabel: m.isAvailable ? 'Book / View' : 'View',
+                    actionLabel: m.isAvailable
+                        ? l10n.tr('book_view')
+                        : l10n.tr('view'),
                     onTap: () async {
                       final booked = await Navigator.push<bool>(
                         context,
@@ -675,19 +702,20 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   Widget _buildBookingsHistory() {
     final user = context.watch<AuthService>().currentUser;
     final bookingService = context.watch<BookingService>();
+    final l10n = context.watch<AppLocalizations>();
 
     return FutureBuilder<List<BookingModel>>(
       future: bookingService.getBookings(farmerId: user?.uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading booking history...');
+          return LoadingWidget(message: l10n.tr('loading_booking_history'));
         }
         final bookings = snapshot.data ?? [];
         if (bookings.isEmpty) {
-          return const EmptyStateWidget(
+          return EmptyStateWidget(
             icon: Icons.receipt_long_outlined,
-            title: 'No booking history yet',
-            subtitle: 'Use Search Machinery to book a tractor or implement.',
+            title: l10n.tr('no_booking_history'),
+            subtitle: l10n.tr('no_booking_history_sub'),
           );
         }
         return ListView.builder(
@@ -695,11 +723,14 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
           itemCount: bookings.length + 1,
           itemBuilder: (context, index) {
             if (index == 0) {
-              return const Padding(
-                padding: EdgeInsets.only(bottom: 14),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
                 child: Text(
-                  'My Rental Bookings',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  l10n.tr('my_rental_bookings'),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               );
             }
@@ -712,6 +743,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
 
   Widget _bookingTile(BookingModel b, {required bool allowCancel}) {
     final fmt = DateFormat('dd MMM yyyy');
+    final l10n = context.watch<AppLocalizations>();
     return Card(
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
@@ -742,7 +774,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Vendor: ${b.vendorName} • Activity: ${b.agriculturalActivity}',
+              '${l10n.tr('vendor_label')}: ${b.vendorName} • ${l10n.tr('activity')}: ${l10n.trActivity(b.agriculturalActivity)}',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
@@ -750,7 +782,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Dates: ${fmt.format(b.startDate)} – ${fmt.format(b.endDate)} (${b.totalDays} day${b.totalDays > 1 ? 's' : ''})',
+              '${l10n.tr('dates_label')}: ${fmt.format(b.startDate)} – ${fmt.format(b.endDate)} (${b.totalDays} ${l10n.tr('days_unit')})',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
@@ -758,7 +790,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Location: ${b.farmerLocation}',
+              '${l10n.tr('location')}: ${b.farmerLocation}',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
@@ -769,7 +801,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Estimated: ₹${b.estimatedCost.toStringAsFixed(0)}',
+                  '${l10n.tr('estimated_label')}: ₹${b.estimatedCost.toStringAsFixed(0)}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.primaryDark,
@@ -782,16 +814,16 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                       side: const BorderSide(color: AppColors.error),
                     ),
                     icon: const Icon(Icons.cancel_outlined, size: 16),
-                    label: const Text('Cancel Request'),
+                    label: Text(l10n.tr('cancel_request')),
                     onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
                       await context.read<BookingService>().updateBookingStatus(
                             booking: b,
                             newStatus: AppConstants.statusCancelled,
                             databaseService: context.read<DatabaseService>(),
                           );
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Booking cancelled.')),
+                      messenger.showSnackBar(
+                        SnackBar(content: Text(l10n.tr('booking_cancelled'))),
                       );
                     },
                   ),
@@ -907,7 +939,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Phone: ${user.phone}',
+                              '${l10n.tr('mobile_number')}: ${user.phone}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textPrimary,
@@ -926,7 +958,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Location: ${user.locationText}',
+                                l10n.trParams('location_label', {
+                                  'location': user.locationText,
+                                }),
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w600,
                                   color: AppColors.textPrimary,
@@ -986,14 +1020,14 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                     runSpacing: 8,
                     children: [
                       CustomButton(
-                        label: 'Edit Profile',
+                        label: l10n.tr('edit_profile'),
                         icon: Icons.edit_outlined,
                         height: 40,
                         onPressed: () => _openEditFarmerProfileDialog(user),
                       ),
                       if (!auth.isDemoMode && !auth.isEmailVerified)
                         CustomButton(
-                          label: 'Verify Email',
+                          label: l10n.tr('verify_email'),
                           icon: Icons.mark_email_read_outlined,
                           height: 40,
                           color: AppColors.primaryDark,
@@ -1004,9 +1038,11 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                               SnackBar(
                                 content: Text(
                                   ok
-                                      ? 'Verification email sent to ${user.email}.'
+                                      ? l10n.trParams('verification_sent', {
+                                          'email': user.email,
+                                        })
                                       : (auth.errorMessage ??
-                                          'Could not send verification email.'),
+                                          l10n.tr('verification_failed')),
                                 ),
                               ),
                             );
@@ -1036,33 +1072,36 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'Raise a Complaint or Support Request',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  Text(
+                    l10n.tr('raise_complaint'),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   CustomTextField(
                     controller: subjectCtrl,
-                    label: 'Subject',
+                    label: l10n.tr('subject'),
                     prefixIcon: Icons.subject,
                   ),
                   const SizedBox(height: 10),
                   CustomTextField(
                     controller: descCtrl,
-                    label: 'Description',
+                    label: l10n.tr('description'),
                     maxLines: 3,
                     prefixIcon: Icons.feedback_outlined,
                   ),
                   const SizedBox(height: 14),
                   CustomButton(
-                    label: 'Submit Complaint',
+                    label: l10n.tr('submit_complaint'),
                     icon: Icons.send,
                     onPressed: () async {
                       if (subjectCtrl.text.trim().isEmpty ||
                           descCtrl.text.trim().isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Please fill both subject and description.'),
+                          SnackBar(
+                            content: Text(l10n.tr('fill_subject_desc')),
                           ),
                         );
                         return;
@@ -1082,8 +1121,8 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
                       subjectCtrl.clear();
                       descCtrl.clear();
                       messenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Complaint submitted for Admin review.'),
+                        SnackBar(
+                          content: Text(l10n.tr('complaint_submitted')),
                           backgroundColor: AppColors.success,
                         ),
                       );
@@ -1093,9 +1132,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            const Text(
-              'My Submitted Complaints',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            Text(
+              l10n.tr('my_complaints'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 10),
             FutureBuilder<List<ComplaintModel>>(
@@ -1103,14 +1142,14 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               builder: (context, snapshot) {
                 final items = snapshot.data ?? [];
                 if (items.isEmpty) {
-                  return const Card(
+                  return Card(
                     elevation: 0,
                     color: Colors.white,
                     child: Padding(
-                      padding: EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(16),
                       child: Text(
-                        'No complaints submitted yet.',
-                        style: TextStyle(color: AppColors.textSecondary),
+                        l10n.tr('no_complaints_yet'),
+                        style: const TextStyle(color: AppColors.textSecondary),
                       ),
                     ),
                   );
@@ -1152,6 +1191,7 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
   }
 
   Future<void> _openEditFarmerProfileDialog(dynamic user) async {
+    final l10n = context.read<AppLocalizations>();
     final nameCtrl = TextEditingController(text: user.fullName as String);
     final phoneCtrl = TextEditingController(text: user.phone as String);
     final villageCtrl = TextEditingController(text: user.village as String);
@@ -1161,26 +1201,35 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Edit Farmer Profile'),
+        title: Text(l10n.tr('edit_farmer_profile')),
         content: SizedBox(
           width: 420,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CustomTextField(controller: nameCtrl, label: 'Full Name'),
+                CustomTextField(
+                  controller: nameCtrl,
+                  label: l10n.tr('full_name'),
+                ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: phoneCtrl,
-                  label: 'Mobile Number',
+                  label: l10n.tr('mobile_number'),
                   keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: 10),
-                CustomTextField(controller: villageCtrl, label: 'Village'),
+                CustomTextField(
+                  controller: villageCtrl,
+                  label: l10n.tr('village'),
+                ),
                 const SizedBox(height: 10),
-                CustomTextField(controller: districtCtrl, label: 'District'),
+                CustomTextField(
+                  controller: districtCtrl,
+                  label: l10n.tr('district'),
+                ),
                 const SizedBox(height: 10),
-                CustomTextField(controller: stateCtrl, label: 'State'),
+                CustomTextField(controller: stateCtrl, label: l10n.tr('state')),
               ],
             ),
           ),
@@ -1188,10 +1237,10 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(l10n.tr('cancel')),
           ),
           CustomButton(
-            label: 'Save',
+            label: l10n.tr('save'),
             onPressed: () async {
               final ok = await context.read<AuthService>().updateProfile(
                     fullName: nameCtrl.text,
@@ -1206,7 +1255,9 @@ class _FarmerDashboardScreenState extends State<FarmerDashboardScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    ok ? 'Profile updated.' : 'Could not update profile.',
+                    ok
+                        ? l10n.tr('profile_updated')
+                        : l10n.tr('profile_update_failed'),
                   ),
                   backgroundColor: ok ? AppColors.success : AppColors.error,
                 ),

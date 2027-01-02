@@ -23,8 +23,6 @@ class DatabaseService extends ChangeNotifier {
       DemoDataService.initialNotifications();
   final List<ComplaintModel> _demoComplaints =
       DemoDataService.initialComplaints();
-  final List<SensorDataModel> _demoSensorData =
-      DemoDataService.initialSensorData();
 
   bool get _useLive => FirebaseService.isInitialized;
   FirebaseFirestore get _db => FirebaseFirestore.instance;
@@ -395,48 +393,56 @@ class DatabaseService extends ChangeNotifier {
 
   // ---------------- GPS & SENSOR MONITORING ----------------
 
-  /// Returns live Firestore sensor documents if configured and present;
-  /// otherwise returns clearly labelled sample demonstration data so the UI
-  /// NEVER misrepresents sample values as live sensor feeds.
+  /// Returns real Firestore sensor documents for registered, non-sample devices.
+  /// When [vendorId] is provided, only devices belonging to that vendor (or
+  /// associated with that vendor's machinery) are returned.
   Future<List<SensorDataModel>> getSensorReadings({
-    bool includeDemoFallback = true,
+    String? vendorId,
   }) async {
-    if (_useLive) {
-      try {
-        final snap = await _db.collection(AppConstants.colSensorData).get();
-        if (snap.docs.isNotEmpty) {
-          return snap.docs
-              .map((d) => SensorDataModel.fromMap(d.data(), id: d.id))
-              .toList();
-        }
-      } catch (e) {
-        debugPrint('Could not read live sensor_data: $e');
+    if (!_useLive) return const [];
+    try {
+      Query<Map<String, dynamic>> query =
+          _db.collection(AppConstants.colSensorData);
+      if (vendorId != null && vendorId.isNotEmpty) {
+        query = query.where('vendorId', isEqualTo: vendorId);
       }
-    }
-    return includeDemoFallback ? List.unmodifiable(_demoSensorData) : [];
-  }
-
-  /// Real-time stream of telemetry readings from Cloud Firestore when connected.
-  /// Falls back to clearly labelled sample readings when no live records exist.
-  Stream<List<SensorDataModel>> streamSensorReadings({
-    bool includeDemoFallback = true,
-  }) {
-    if (!_useLive) {
-      return Stream.value(
-        includeDemoFallback ? List.unmodifiable(_demoSensorData) : [],
-      );
-    }
-    return _db
-        .collection(AppConstants.colSensorData)
-        .snapshots()
-        .map((snap) {
-      if (snap.docs.isEmpty) {
-        return includeDemoFallback
-            ? List.unmodifiable(_demoSensorData)
-            : <SensorDataModel>[];
-      }
+      final snap = await query.get();
       return snap.docs
           .map((d) => SensorDataModel.fromMap(d.data(), id: d.id))
+          .where((d) =>
+              !d.isSampleData &&
+              d.isRegistered &&
+              d.deviceId.isNotEmpty &&
+              d.machineryId.isNotEmpty)
+          .toList();
+    } catch (e) {
+      debugPrint('Could not read live sensor_data: $e');
+      return const [];
+    }
+  }
+
+  /// Real-time stream of registered hardware telemetry from Cloud Firestore.
+  /// Never emits fabricated/sample readings. Vendors receive only their own
+  /// machinery readings.
+  Stream<List<SensorDataModel>> streamSensorReadings({
+    String? vendorId,
+  }) {
+    if (!_useLive) {
+      return Stream.value(const <SensorDataModel>[]);
+    }
+    Query<Map<String, dynamic>> query =
+        _db.collection(AppConstants.colSensorData);
+    if (vendorId != null && vendorId.isNotEmpty) {
+      query = query.where('vendorId', isEqualTo: vendorId);
+    }
+    return query.snapshots().map((snap) {
+      return snap.docs
+          .map((d) => SensorDataModel.fromMap(d.data(), id: d.id))
+          .where((d) =>
+              !d.isSampleData &&
+              d.isRegistered &&
+              d.deviceId.isNotEmpty &&
+              d.machineryId.isNotEmpty)
           .toList();
     });
   }

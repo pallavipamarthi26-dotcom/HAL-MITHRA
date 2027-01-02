@@ -18,6 +18,7 @@ import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
 import '../../widgets/demo_banner.dart';
 import '../../widgets/hala_mitra_logo.dart';
+import '../../widgets/language_switcher.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/notifications_view.dart';
 import '../../widgets/status_badge.dart';
@@ -43,44 +44,45 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthService>();
+    final l10n = context.watch<AppLocalizations>();
     final user = auth.currentUser;
     final isWide = MediaQuery.of(context).size.width >= 900;
 
-    final destinations = const [
+    final destinations = [
       NavigationRailDestination(
-        icon: Icon(Icons.dashboard_outlined),
-        selectedIcon: Icon(Icons.dashboard),
-        label: Text('Overview'),
+        icon: const Icon(Icons.dashboard_outlined),
+        selectedIcon: const Icon(Icons.dashboard),
+        label: Text(l10n.tr('nav_overview')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.agriculture_outlined),
-        selectedIcon: Icon(Icons.agriculture),
-        label: Text('Machinery'),
+        icon: const Icon(Icons.agriculture_outlined),
+        selectedIcon: const Icon(Icons.agriculture),
+        label: Text(l10n.tr('nav_machinery')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.inbox_outlined),
-        selectedIcon: Icon(Icons.inbox),
-        label: Text('Bookings'),
+        icon: const Icon(Icons.inbox_outlined),
+        selectedIcon: const Icon(Icons.inbox),
+        label: Text(l10n.tr('nav_bookings')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.build_outlined),
-        selectedIcon: Icon(Icons.build),
-        label: Text('Maintenance'),
+        icon: const Icon(Icons.build_outlined),
+        selectedIcon: const Icon(Icons.build),
+        label: Text(l10n.tr('nav_maintenance')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.gps_fixed_outlined),
-        selectedIcon: Icon(Icons.gps_fixed),
-        label: Text('Monitoring'),
+        icon: const Icon(Icons.gps_fixed_outlined),
+        selectedIcon: const Icon(Icons.gps_fixed),
+        label: Text(l10n.tr('nav_monitoring')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.notifications_outlined),
-        selectedIcon: Icon(Icons.notifications),
-        label: Text('Alerts'),
+        icon: const Icon(Icons.notifications_outlined),
+        selectedIcon: const Icon(Icons.notifications),
+        label: Text(l10n.tr('nav_alerts')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.person_outline),
-        selectedIcon: Icon(Icons.person),
-        label: Text('Profile'),
+        icon: const Icon(Icons.person_outline),
+        selectedIcon: const Icon(Icons.person),
+        label: Text(l10n.tr('nav_profile')),
       ),
     ];
 
@@ -116,6 +118,8 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
         surfaceTintColor: AppColors.primaryDark,
         title: const HalaMitraLogo(size: 32, lightText: true),
         actions: [
+          const Center(child: LanguageSwitcher(darkBackground: true)),
+          const SizedBox(width: 8),
           if (user != null && isWide)
             Center(
               child: Padding(
@@ -141,7 +145,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               ),
             ),
           IconButton(
-            tooltip: 'Logout',
+            tooltip: l10n.tr('logout'),
             icon: const Icon(Icons.logout, color: AppColors.primaryLight),
             onPressed: _logout,
           ),
@@ -179,34 +183,34 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
           : NavigationBar(
               selectedIndex: _tabIndex,
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.dashboard_outlined),
-                  label: 'Home',
+                  icon: const Icon(Icons.dashboard_outlined),
+                  label: l10n.tr('nav_home'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.agriculture_outlined),
-                  label: 'Fleet',
+                  icon: const Icon(Icons.agriculture_outlined),
+                  label: l10n.tr('nav_fleet'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.inbox_outlined),
-                  label: 'Orders',
+                  icon: const Icon(Icons.inbox_outlined),
+                  label: l10n.tr('nav_orders'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.build_outlined),
-                  label: 'Service',
+                  icon: const Icon(Icons.build_outlined),
+                  label: l10n.tr('nav_service'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.gps_fixed_outlined),
-                  label: 'GPS',
+                  icon: const Icon(Icons.gps_fixed_outlined),
+                  label: l10n.tr('nav_gps'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.notifications_outlined),
-                  label: 'Alerts',
+                  icon: const Icon(Icons.notifications_outlined),
+                  label: l10n.tr('nav_alerts'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  label: 'Profile',
+                  icon: const Icon(Icons.person_outline),
+                  label: l10n.tr('nav_profile'),
                 ),
               ],
             ),
@@ -217,6 +221,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     final user = context.watch<AuthService>().currentUser;
     final db = context.watch<DatabaseService>();
     final bookingService = context.watch<BookingService>();
+    final l10n = context.watch<AppLocalizations>();
 
     return FutureBuilder<List<dynamic>>(
       future: Future.wait([
@@ -225,7 +230,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       ]),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading vendor overview...');
+          return LoadingWidget(message: l10n.tr('loading_vendor_overview'));
         }
         final machinery = (snapshot.data?[0] as List<MachineryModel>?) ?? [];
         final bookings = (snapshot.data?[1] as List<BookingModel>?) ?? [];
@@ -273,9 +278,9 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                             color: Colors.white.withValues(alpha: 0.18),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Text(
-                            'HALA-MITRA • VENDOR & CHC PORTAL',
-                            style: TextStyle(
+                          child: Text(
+                            l10n.tr('vendor_portal'),
+                            style: const TextStyle(
                               color: AppColors.primaryLight,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -285,7 +290,11 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          'Vendor Dashboard – ${user?.organizationName.isNotEmpty == true ? user!.organizationName : (user?.fullName ?? 'CHC')}',
+                          l10n.trParams('vendor_dashboard_title', {
+                            'name': user?.organizationName.isNotEmpty == true
+                                ? user!.organizationName
+                                : (user?.fullName ?? 'CHC'),
+                          }),
                           style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
@@ -299,7 +308,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
-                              'Manager: ${user?.fullName ?? ''} • ${user?.locationText ?? ''}',
+                              '${l10n.tr('manager_label')}: ${user?.fullName ?? ''} • ${user?.locationText ?? ''}',
                               style: TextStyle(
                                 color: Colors.white.withValues(alpha: 0.9),
                               ),
@@ -358,7 +367,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Total Machinery',
+                          title: l10n.tr('total_machinery'),
                           value: '${machinery.length}',
                           icon: Icons.agriculture,
                         ),
@@ -366,7 +375,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Available',
+                          title: l10n.tr('available'),
                           value: '$available',
                           icon: Icons.check_circle_outline,
                           color: AppColors.success,
@@ -375,7 +384,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Booked / Busy',
+                          title: l10n.tr('booked_busy'),
                           value: '$bookedOrBusy',
                           icon: Icons.event_busy,
                           color: AppColors.error,
@@ -384,7 +393,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Pending Requests',
+                          title: l10n.tr('pending_requests'),
                           value: '$pending',
                           icon: Icons.pending_actions,
                           color: AppColors.warning,
@@ -393,7 +402,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Completed',
+                          title: l10n.tr('completed'),
                           value: '$completed',
                           icon: Icons.task_alt,
                           color: AppColors.info,
@@ -409,18 +418,18 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                 runSpacing: 12,
                 children: [
                   CustomButton(
-                    label: 'Register New Machinery',
+                    label: l10n.tr('register_new_machinery'),
                     icon: Icons.add,
                     onPressed: _openAddMachineryDialog,
                   ),
                   CustomButton(
-                    label: 'Manage Booking Requests',
+                    label: l10n.tr('manage_booking_requests'),
                     icon: Icons.inbox_outlined,
                     isOutlined: true,
                     onPressed: () => setState(() => _tabIndex = 2),
                   ),
                   CustomButton(
-                    label: 'Log Maintenance',
+                    label: l10n.tr('log_maintenance'),
                     icon: Icons.build_outlined,
                     isOutlined: true,
                     onPressed: () => setState(() => _tabIndex = 3),
@@ -437,12 +446,13 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
   Widget _buildMachineryTab() {
     final user = context.watch<AuthService>().currentUser;
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
 
     return FutureBuilder<List<MachineryModel>>(
       future: db.getMachinery(vendorId: user?.uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading your machinery...');
+          return LoadingWidget(message: l10n.tr('loading_your_machinery'));
         }
         final list = snapshot.data ?? [];
         return SingleChildScrollView(
@@ -453,14 +463,17 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'My Machinery Fleet',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                      l10n.tr('my_machinery_fleet'),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   CustomButton(
-                    label: 'Add Machinery',
+                    label: l10n.tr('add_machinery'),
                     icon: Icons.add,
                     onPressed: _openAddMachineryDialog,
                   ),
@@ -468,10 +481,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               ),
               const SizedBox(height: 16),
               if (list.isEmpty)
-                const EmptyStateWidget(
+                EmptyStateWidget(
                   icon: Icons.agriculture_outlined,
-                  title: 'No machinery added yet',
-                  subtitle: 'Tap "Add Machinery" to register your first equipment.',
+                  title: l10n.tr('no_machinery_added'),
+                  subtitle: l10n.tr('tap_add_machinery'),
                 )
               else
                 ...list.map(
@@ -559,7 +572,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                                       m.isAvailable ? 'Available' : 'Unavailable',
                                     ),
                                     IconButton(
-                                      tooltip: 'Edit',
+                                      tooltip: l10n.tr('edit'),
                                       icon: const Icon(
                                         Icons.edit_outlined,
                                         color: AppColors.primary,
@@ -569,7 +582,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                                           _openAddMachineryDialog(existing: m),
                                     ),
                                     IconButton(
-                                      tooltip: 'Delete',
+                                      tooltip: l10n.tr('delete'),
                                       icon: const Icon(
                                         Icons.delete_outline,
                                         color: AppColors.error,
@@ -581,22 +594,27 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                                         final confirmed = await showDialog<bool>(
                                           context: context,
                                           builder: (ctx) => AlertDialog(
-                                            title: const Text('Remove Machinery'),
+                                            title: Text(
+                                              l10n.tr('remove_machinery'),
+                                            ),
                                             content: Text(
-                                              'Are you sure you want to delete "${m.name}"?',
+                                              l10n.trParams(
+                                                'confirm_delete_machinery',
+                                                {'name': m.name},
+                                              ),
                                             ),
                                             actions: [
                                               TextButton(
                                                 onPressed: () =>
                                                     Navigator.pop(ctx, false),
-                                                child: const Text('Cancel'),
+                                                child: Text(l10n.tr('cancel')),
                                               ),
                                               TextButton(
                                                 onPressed: () =>
                                                     Navigator.pop(ctx, true),
-                                                child: const Text(
-                                                  'Delete',
-                                                  style: TextStyle(
+                                                child: Text(
+                                                  l10n.tr('delete'),
+                                                  style: const TextStyle(
                                                     color: AppColors.error,
                                                   ),
                                                 ),
@@ -607,8 +625,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                                         if (confirmed != true) return;
                                         await db.deleteMachinery(m.id);
                                         messenger.showSnackBar(
-                                          const SnackBar(
-                                            content: Text('Machinery removed.'),
+                                          SnackBar(
+                                            content: Text(
+                                              l10n.tr('machinery_removed'),
+                                            ),
                                           ),
                                         );
                                       },
@@ -886,20 +906,21 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     final user = context.watch<AuthService>().currentUser;
     final bookingService = context.watch<BookingService>();
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
     final fmt = DateFormat('dd MMM yyyy');
 
     return FutureBuilder<List<BookingModel>>(
       future: bookingService.getBookings(vendorId: user?.uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading booking requests...');
+          return LoadingWidget(message: l10n.tr('loading_booking_requests'));
         }
         final bookings = snapshot.data ?? [];
         if (bookings.isEmpty) {
-          return const EmptyStateWidget(
+          return EmptyStateWidget(
             icon: Icons.inbox_outlined,
-            title: 'No booking requests yet',
-            subtitle: 'Incoming farmer requests will appear here.',
+            title: l10n.tr('no_booking_requests'),
+            subtitle: l10n.tr('incoming_requests_sub'),
           );
         }
 
@@ -908,11 +929,14 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
           itemCount: bookings.length + 1,
           itemBuilder: (context, index) {
             if (index == 0) {
-              return const Padding(
-                padding: EdgeInsets.only(bottom: 14),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
                 child: Text(
-                  'Incoming & Active Bookings',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  l10n.tr('incoming_active_bookings'),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               );
             }
@@ -946,15 +970,18 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text('Farmer: ${b.farmerName} (${b.farmerPhone})'),
                     Text(
-                      'Activity: ${b.agriculturalActivity} • ${fmt.format(b.startDate)} – ${fmt.format(b.endDate)}',
+                      '${l10n.tr('farmer_label')}: ${b.farmerName} (${b.farmerPhone})',
                     ),
-                    Text('Location: ${b.farmerLocation}'),
-                    if (b.notes.isNotEmpty) Text('Notes: ${b.notes}'),
+                    Text(
+                      '${l10n.tr('activity')}: ${l10n.trActivity(b.agriculturalActivity)} • ${fmt.format(b.startDate)} – ${fmt.format(b.endDate)}',
+                    ),
+                    Text('${l10n.tr('location')}: ${b.farmerLocation}'),
+                    if (b.notes.isNotEmpty)
+                      Text('${l10n.tr('notes_label')}: ${b.notes}'),
                     const SizedBox(height: 6),
                     Text(
-                      'Estimated: ₹${b.estimatedCost.toStringAsFixed(0)}',
+                      '${l10n.tr('estimated_label')}: ₹${b.estimatedCost.toStringAsFixed(0)}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         color: AppColors.primaryDark,
@@ -967,7 +994,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                       children: [
                         if (b.status == AppConstants.statusPending) ...[
                           CustomButton(
-                            label: 'Accept',
+                            label: l10n.tr('accept'),
                             icon: Icons.check,
                             height: 36,
                             onPressed: () async {
@@ -979,7 +1006,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                             },
                           ),
                           CustomButton(
-                            label: 'Reject',
+                            label: l10n.tr('reject'),
                             icon: Icons.close,
                             height: 36,
                             isOutlined: true,
@@ -995,7 +1022,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                         ],
                         if (b.status == AppConstants.statusAccepted)
                           CustomButton(
-                            label: 'Mark In Progress',
+                            label: l10n.tr('mark_in_progress'),
                             icon: Icons.play_arrow,
                             height: 36,
                             color: AppColors.info,
@@ -1010,7 +1037,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                         if (b.status == AppConstants.statusAccepted ||
                             b.status == AppConstants.statusInProgress)
                           CustomButton(
-                            label: 'Mark Completed',
+                            label: l10n.tr('mark_completed'),
                             icon: Icons.task_alt,
                             height: 36,
                             onPressed: () async {
@@ -1036,6 +1063,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
   Widget _buildMaintenanceTab() {
     final user = context.watch<AuthService>().currentUser;
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
     final fmt = DateFormat('dd MMM yyyy');
 
     return FutureBuilder<List<dynamic>>(
@@ -1045,7 +1073,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
       ]),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading maintenance records...');
+          return LoadingWidget(message: l10n.tr('loading_maintenance'));
         }
         final records = (snapshot.data?[0] as List<MaintenanceModel>?) ?? [];
         final machines = (snapshot.data?[1] as List<MachineryModel>?) ?? [];
@@ -1058,14 +1086,17 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Maintenance Records',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                      l10n.tr('maintenance_records'),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   CustomButton(
-                    label: 'Add Service Log',
+                    label: l10n.tr('add_service_log'),
                     icon: Icons.add,
                     onPressed: machines.isEmpty
                         ? null
@@ -1075,10 +1106,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               ),
               const SizedBox(height: 16),
               if (records.isEmpty)
-                const EmptyStateWidget(
+                EmptyStateWidget(
                   icon: Icons.build_outlined,
-                  title: 'No maintenance logs recorded',
-                  subtitle: 'Keep track of servicing and next due dates here.',
+                  title: l10n.tr('no_maintenance_logs'),
+                  subtitle: l10n.tr('maintenance_sub'),
                 )
               else
                 ...records.map(
@@ -1338,14 +1369,18 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Vendor Name: ${user.fullName}'),
+                    Text('${l10n.tr('vendor_name')}: ${user.fullName}'),
                     const SizedBox(height: 6),
-                    Text('Phone: ${user.phone}'),
+                    Text('${l10n.tr('mobile_number')}: ${user.phone}'),
                     const SizedBox(height: 6),
-                    Text('Location: ${user.locationText}'),
+                    Text(
+                      l10n.trParams('location_label', {
+                        'location': user.locationText,
+                      }),
+                    ),
                     if (user.address.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text('Address: ${user.address}'),
+                      Text('${l10n.tr('address_label')}: ${user.address}'),
                     ],
                   ],
                 ),
@@ -1390,14 +1425,14 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                 runSpacing: 8,
                 children: [
                   CustomButton(
-                    label: 'Edit Profile',
+                    label: l10n.tr('edit_profile'),
                     icon: Icons.edit_outlined,
                     height: 40,
                     onPressed: () => _openEditVendorProfileDialog(user),
                   ),
                   if (!auth.isDemoMode && !auth.isEmailVerified)
                     CustomButton(
-                      label: 'Verify Email',
+                      label: l10n.tr('verify_email'),
                       icon: Icons.mark_email_read_outlined,
                       height: 40,
                       color: AppColors.primaryDark,
@@ -1408,9 +1443,11 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
                           SnackBar(
                             content: Text(
                               ok
-                                  ? 'Verification email sent to ${user.email}.'
+                                  ? l10n.trParams('verification_sent', {
+                                      'email': user.email,
+                                    })
                                   : (auth.errorMessage ??
-                                      'Could not send verification email.'),
+                                      l10n.tr('verification_failed')),
                             ),
                           ),
                         );
@@ -1434,6 +1471,7 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
   }
 
   Future<void> _openEditVendorProfileDialog(dynamic user) async {
+    final l10n = context.read<AppLocalizations>();
     final nameCtrl = TextEditingController(text: user.fullName as String);
     final orgCtrl =
         TextEditingController(text: user.organizationName as String);
@@ -1445,33 +1483,42 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Edit Vendor / CHC Profile'),
+        title: Text(l10n.tr('edit_vendor_profile')),
         content: SizedBox(
           width: 440,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CustomTextField(controller: nameCtrl, label: 'Vendor Name'),
+                CustomTextField(
+                  controller: nameCtrl,
+                  label: l10n.tr('vendor_name'),
+                ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: orgCtrl,
-                  label: 'CHC / Organisation Name',
+                  label: l10n.tr('chc_org_name'),
                 ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: phoneCtrl,
-                  label: 'Mobile Number',
+                  label: l10n.tr('mobile_number'),
                   keyboardType: TextInputType.phone,
                 ),
                 const SizedBox(height: 10),
-                CustomTextField(controller: villageCtrl, label: 'Village'),
+                CustomTextField(
+                  controller: villageCtrl,
+                  label: l10n.tr('village'),
+                ),
                 const SizedBox(height: 10),
-                CustomTextField(controller: districtCtrl, label: 'District'),
+                CustomTextField(
+                  controller: districtCtrl,
+                  label: l10n.tr('district'),
+                ),
                 const SizedBox(height: 10),
                 CustomTextField(
                   controller: addressCtrl,
-                  label: 'Address',
+                  label: l10n.tr('address_label'),
                   maxLines: 2,
                 ),
               ],
@@ -1481,10 +1528,10 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text(l10n.tr('cancel')),
           ),
           CustomButton(
-            label: 'Save',
+            label: l10n.tr('save'),
             onPressed: () async {
               final ok = await context.read<AuthService>().updateProfile(
                     fullName: nameCtrl.text,
@@ -1500,7 +1547,9 @@ class _VendorDashboardScreenState extends State<VendorDashboardScreen> {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    ok ? 'Profile updated.' : 'Could not update profile.',
+                    ok
+                        ? l10n.tr('profile_updated')
+                        : l10n.tr('profile_update_failed'),
                   ),
                   backgroundColor: ok ? AppColors.success : AppColors.error,
                 ),

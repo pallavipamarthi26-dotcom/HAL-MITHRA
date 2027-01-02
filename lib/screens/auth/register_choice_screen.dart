@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../utils/app_colors.dart';
+import '../../utils/app_localizations.dart';
 import '../../widgets/agri_background.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/hala_mitra_logo.dart';
+import '../../widgets/language_switcher.dart';
 import 'farmer_register_screen.dart';
 import 'login_screen.dart';
 import 'vendor_register_screen.dart';
@@ -14,99 +17,110 @@ class RegisterChoiceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.watch<AppLocalizations>();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
-        title: const Text('Create an Account'),
+        title: Text(l10n.tr('create_account')),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: LanguageSwitcher()),
+          ),
+        ],
       ),
       body: AgriBackground(
         landscapeOpacity: 0.34,
         child: Center(
           child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Column(
-              children: [
-                const HalaMitraLogo(size: 50),
-                const SizedBox(height: 18),
-                const Text(
-                  'Choose how you want to use HALA-MITRA',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textPrimary,
+            padding: const EdgeInsets.all(20),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                children: [
+                  const HalaMitraLogo(size: 50),
+                  const SizedBox(height: 18),
+                  Text(
+                    l10n.tr('choose_role_title'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isWide = constraints.maxWidth >= 600;
-                    final farmerCard = _ChoiceCard(
-                      icon: Icons.agriculture,
-                      title: 'Farmer Account',
-                      description:
-                          'Search tractors & implements, compare rental rates, send bookings, and track machine status.',
-                      buttonLabel: 'Register as Farmer',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const FarmerRegisterScreen(),
+                  const SizedBox(height: 24),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isWide = constraints.maxWidth >= 600;
+                      final farmerCard = _ChoiceCard(
+                        icon: Icons.agriculture,
+                        title: l10n.tr('farmer_account'),
+                        description: l10n.tr('farmer_account_desc'),
+                        buttonLabel: l10n.tr('register_farmer'),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const FarmerRegisterScreen(),
+                          ),
                         ),
-                      ),
-                    );
-                    final vendorCard = _ChoiceCard(
-                      icon: Icons.storefront,
-                      title: 'Vendor / CHC Account',
-                      description:
-                          'List agricultural machinery with photos, accept or reject bookings, and log maintenance records.',
-                      buttonLabel: 'Register as Vendor',
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const VendorRegisterScreen(),
+                      );
+                      final vendorCard = _ChoiceCard(
+                        icon: Icons.storefront,
+                        title: l10n.tr('vendor_account'),
+                        description: l10n.tr('vendor_account_desc'),
+                        buttonLabel: l10n.tr('register_vendor'),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const VendorRegisterScreen(),
+                          ),
                         ),
-                      ),
-                    );
-                    return isWide
-                        ? Row(
-                            children: [
-                              Expanded(child: farmerCard),
-                              const SizedBox(width: 16),
-                              Expanded(child: vendorCard),
-                            ],
-                          )
-                        : Column(
-                            children: [
-                              farmerCard,
-                              const SizedBox(height: 16),
-                              vendorCard,
-                            ],
-                          );
-                  },
-                ),
-                const SizedBox(height: 18),
-                const Text(
-                  'Note: Administrator accounts are assigned securely through Firebase Console / trusted server setup — users cannot register themselves as Admin.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.textMuted),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                      return isWide
+                          ? Row(
+                              children: [
+                                Expanded(child: farmerCard),
+                                const SizedBox(width: 16),
+                                Expanded(child: vendorCard),
+                              ],
+                            )
+                          : Column(
+                              children: [
+                                farmerCard,
+                                const SizedBox(height: 16),
+                                vendorCard,
+                              ],
+                            );
+                    },
                   ),
-                  child: const Text('Already have an account? Login'),
-                ),
-              ],
+                  const SizedBox(height: 18),
+                  Text(
+                    l10n.tr('admin_no_self_register'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: () => Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    ),
+                    child: Text(
+                      '${l10n.tr('have_account')} ${l10n.tr('login')}',
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

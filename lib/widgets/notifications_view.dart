@@ -5,6 +5,7 @@ import '../models/notification_model.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_localizations.dart';
 import 'loading_widget.dart';
 
 /// Reusable in-app notifications list used by Farmers, Vendors, and Admins.
@@ -34,11 +35,12 @@ class _NotificationsViewState extends State<NotificationsView> {
   @override
   Widget build(BuildContext context) {
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
     final user = context.read<AuthService>().currentUser;
     if (user == null) {
-      return const EmptyStateWidget(
+      return EmptyStateWidget(
         icon: Icons.notifications_off_outlined,
-        title: 'Please log in to view notifications',
+        title: l10n.tr('login_to_view_notifications'),
       );
     }
 
@@ -46,15 +48,14 @@ class _NotificationsViewState extends State<NotificationsView> {
       future: _future ?? db.getNotifications(user.uid),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading notifications...');
+          return LoadingWidget(message: l10n.tr('loading_notifications'));
         }
         final items = snapshot.data ?? [];
         if (items.isEmpty) {
-          return const EmptyStateWidget(
+          return EmptyStateWidget(
             icon: Icons.notifications_none,
-            title: 'No notifications yet',
-            subtitle:
-                'Booking requests, acceptances, rejections, and machinery updates will appear here.',
+            title: l10n.tr('no_notifications_yet'),
+            subtitle: l10n.tr('no_notifications_sub'),
           );
         }
 
@@ -124,7 +125,7 @@ class _NotificationsViewState extends State<NotificationsView> {
                             await db.markNotificationRead(n.id);
                             setState(() => _load());
                           },
-                          child: const Text('Mark read'),
+                          child: Text(l10n.tr('mark_read')),
                         ),
                 ),
               );

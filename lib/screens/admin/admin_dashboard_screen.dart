@@ -10,10 +10,12 @@ import '../../services/booking_service.dart';
 import '../../services/database_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_constants.dart';
+import '../../utils/app_localizations.dart';
 import '../../widgets/agri_background.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/demo_banner.dart';
 import '../../widgets/hala_mitra_logo.dart';
+import '../../widgets/language_switcher.dart';
 import '../../widgets/loading_widget.dart';
 import '../../widgets/status_badge.dart';
 import '../monitoring/monitoring_dashboard_screen.dart';
@@ -40,55 +42,54 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthService>();
+    final l10n = context.watch<AppLocalizations>();
     final user = auth.currentUser;
 
     // Enforce admin-only access on the client (real enforcement lives in firestore.rules).
     if (user == null || !user.isAdmin) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('Admin Dashboard')),
-        body: const EmptyStateWidget(
+        appBar: AppBar(title: Text(l10n.tr('admin_login_title'))),
+        body: EmptyStateWidget(
           icon: Icons.lock_outline,
-          title: 'Administrator Access Required',
-          subtitle:
-              'Only authorized HALA-MITRA administrators can access this dashboard. '
-              'Admin roles must be assigned securely via Firebase Console / trusted Admin SDK.',
+          title: l10n.tr('admin_access_required'),
+          subtitle: l10n.tr('admin_access_sub'),
         ),
       );
     }
 
     final isWide = MediaQuery.of(context).size.width >= 900;
 
-    final destinations = const [
+    final destinations = [
       NavigationRailDestination(
-        icon: Icon(Icons.analytics_outlined),
-        selectedIcon: Icon(Icons.analytics),
-        label: Text('Reports'),
+        icon: const Icon(Icons.analytics_outlined),
+        selectedIcon: const Icon(Icons.analytics),
+        label: Text(l10n.tr('nav_reports')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.verified_user_outlined),
-        selectedIcon: Icon(Icons.verified_user),
-        label: Text('Users'),
+        icon: const Icon(Icons.verified_user_outlined),
+        selectedIcon: const Icon(Icons.verified_user),
+        label: Text(l10n.tr('nav_users')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.agriculture_outlined),
-        selectedIcon: Icon(Icons.agriculture),
-        label: Text('Machinery'),
+        icon: const Icon(Icons.agriculture_outlined),
+        selectedIcon: const Icon(Icons.agriculture),
+        label: Text(l10n.tr('nav_machinery')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.receipt_long_outlined),
-        selectedIcon: Icon(Icons.receipt_long),
-        label: Text('Bookings'),
+        icon: const Icon(Icons.receipt_long_outlined),
+        selectedIcon: const Icon(Icons.receipt_long),
+        label: Text(l10n.tr('nav_bookings')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.support_agent_outlined),
-        selectedIcon: Icon(Icons.support_agent),
-        label: Text('Complaints'),
+        icon: const Icon(Icons.support_agent_outlined),
+        selectedIcon: const Icon(Icons.support_agent),
+        label: Text(l10n.tr('nav_complaints')),
       ),
       NavigationRailDestination(
-        icon: Icon(Icons.gps_fixed_outlined),
-        selectedIcon: Icon(Icons.gps_fixed),
-        label: Text('GPS'),
+        icon: const Icon(Icons.gps_fixed_outlined),
+        selectedIcon: const Icon(Icons.gps_fixed),
+        label: Text(l10n.tr('nav_gps')),
       ),
     ];
 
@@ -121,18 +122,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         surfaceTintColor: AppColors.primaryDark,
         title: const HalaMitraLogo(size: 32, lightText: true),
         actions: [
+          const Center(child: LanguageSwitcher(darkBackground: true)),
+          const SizedBox(width: 8),
           const Padding(
             padding: EdgeInsets.only(right: 8),
             child: Center(
               child: StatusBadge(
-                text: 'ADMIN',
+                text: 'Admin',
                 color: AppColors.primaryDark,
                 backgroundColor: AppColors.primaryLight,
               ),
             ),
           ),
           IconButton(
-            tooltip: 'Logout',
+            tooltip: l10n.tr('logout'),
             icon: const Icon(Icons.logout, color: AppColors.primaryLight),
             onPressed: _logout,
           ),
@@ -170,30 +173,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           : NavigationBar(
               selectedIndex: _tabIndex,
               onDestinationSelected: (i) => setState(() => _tabIndex = i),
-              destinations: const [
+              destinations: [
                 NavigationDestination(
-                  icon: Icon(Icons.analytics_outlined),
-                  label: 'Reports',
+                  icon: const Icon(Icons.analytics_outlined),
+                  label: l10n.tr('nav_reports'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.verified_user_outlined),
-                  label: 'Users',
+                  icon: const Icon(Icons.verified_user_outlined),
+                  label: l10n.tr('nav_users'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.agriculture_outlined),
-                  label: 'Fleet',
+                  icon: const Icon(Icons.agriculture_outlined),
+                  label: l10n.tr('nav_fleet'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.receipt_long_outlined),
-                  label: 'Orders',
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: l10n.tr('nav_orders'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.support_agent_outlined),
-                  label: 'Issues',
+                  icon: const Icon(Icons.support_agent_outlined),
+                  label: l10n.tr('nav_issues'),
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.gps_fixed_outlined),
-                  label: 'GPS',
+                  icon: const Icon(Icons.gps_fixed_outlined),
+                  label: l10n.tr('nav_gps'),
                 ),
               ],
             ),
@@ -203,6 +206,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _buildReportsOverview() {
     final db = context.watch<DatabaseService>();
     final bookingService = context.watch<BookingService>();
+    final l10n = context.watch<AppLocalizations>();
 
     return FutureBuilder<List<dynamic>>(
       future: Future.wait([
@@ -213,7 +217,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       ]),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading system reports...');
+          return LoadingWidget(message: l10n.tr('loading_reports'));
         }
         final users = (snapshot.data?[0] as List<AppUser>?) ?? [];
         final machinery = (snapshot.data?[1] as List<MachineryModel>?) ?? [];
@@ -241,9 +245,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Administrator Overview & Reports',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              Text(
+                l10n.tr('admin_overview_reports'),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
               const SizedBox(height: 16),
               LayoutBuilder(
@@ -261,7 +268,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Registered Farmers',
+                          title: l10n.tr('registered_farmers'),
                           value: '$farmers',
                           icon: Icons.people_outline,
                         ),
@@ -269,7 +276,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Registered Vendors ($unverifiedVendors pending)',
+                          title: l10n.trParams('registered_vendors_pending', {
+                            'count': '$unverifiedVendors',
+                          }),
                           value: '$vendors',
                           icon: Icons.storefront,
                           color: AppColors.info,
@@ -278,7 +287,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Total Machinery',
+                          title: l10n.tr('total_machinery'),
                           value: '${machinery.length}',
                           icon: Icons.agriculture,
                         ),
@@ -286,7 +295,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Total Bookings',
+                          title: l10n.tr('total_bookings'),
                           value: '${bookings.length}',
                           icon: Icons.receipt_long,
                         ),
@@ -294,7 +303,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Pending Bookings',
+                          title: l10n.tr('pending_bookings'),
                           value: '$pendingBookings',
                           icon: Icons.pending_actions,
                           color: AppColors.warning,
@@ -303,7 +312,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       SizedBox(
                         width: w,
                         child: StatCard(
-                          title: 'Completed Bookings',
+                          title: l10n.tr('completed_bookings'),
                           value: '$completedBookings',
                           icon: Icons.check_circle_outline,
                           color: AppColors.success,
@@ -324,13 +333,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Machinery Listings by Category',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                    Text(
+                      l10n.tr('machinery_by_category'),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     if (categoryCounts.isEmpty)
-                      const Text('No machinery data available.')
+                      Text(l10n.tr('no_machinery_data'))
                     else
                       ...categoryCounts.entries.map((e) {
                         final ratio = machinery.isEmpty
@@ -344,7 +356,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text(e.key),
+                                  Text(l10n.trCategory(e.key)),
                                   Text(
                                     '${e.value}',
                                     style: const TextStyle(
@@ -370,7 +382,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Open complaints / disputes: ${complaints.where((c) => c.status != 'Resolved').length}',
+                l10n.trParams('open_complaints_count', {
+                  'count':
+                      '${complaints.where((c) => c.status != 'Resolved').length}',
+                }),
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   color: AppColors.textSecondary,
@@ -385,11 +400,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildUsersTab() {
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
     return FutureBuilder<List<AppUser>>(
       future: db.getAllUsers(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading users...');
+          return LoadingWidget(message: l10n.tr('loading_users'));
         }
         final allUsers = snapshot.data ?? [];
         final users = allUsers.where((u) {
@@ -414,28 +430,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'User Management & Vendor Verification',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                    Text(
+                      l10n.tr('user_management_title'),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
-                        children: [
-                          'All',
-                          'Farmers',
-                          'Vendors',
-                          'Pending Verification',
-                        ].map((f) {
+                        children: {
+                          'All': l10n.tr('filter_all'),
+                          'Farmers': l10n.tr('filter_farmers'),
+                          'Vendors': l10n.tr('filter_vendors'),
+                          'Pending Verification':
+                              l10n.tr('filter_pending_verification'),
+                        }.entries.map((entry) {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              label: Text(f),
-                              selected: _userFilter == f,
+                              label: Text(entry.value),
+                              selected: _userFilter == entry.key,
                               selectedColor: AppColors.softGreen,
                               onSelected: (_) =>
-                                  setState(() => _userFilter = f),
+                                  setState(() => _userFilter = entry.key),
                             ),
                           );
                         }).toList(),
@@ -471,7 +491,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  '${u.role.toUpperCase()} • ${u.email}\n${u.locationText}',
+                  '${l10n.trStatus(u.role)} • ${u.email}\n${u.locationText}',
                 ),
                 isThreeLine: true,
                 trailing: Wrap(
@@ -483,10 +503,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           ? TextButton(
                               onPressed: () =>
                                   db.setVendorVerified(u.uid, false),
-                              child: const Text('Verified ✓'),
+                              child: Text(l10n.tr('verified_check')),
                             )
                           : CustomButton(
-                              label: 'Verify',
+                              label: l10n.tr('verify'),
                               height: 34,
                               onPressed: () =>
                                   db.setVendorVerified(u.uid, true),
@@ -509,11 +529,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildMachineryTab() {
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
     return FutureBuilder<List<MachineryModel>>(
       future: db.getMachinery(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading all machinery...');
+          return LoadingWidget(message: l10n.tr('loading_all_machinery'));
         }
         final list = snapshot.data ?? [];
         return ListView.builder(
@@ -521,11 +542,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           itemCount: list.length + 1,
           itemBuilder: (context, index) {
             if (index == 0) {
-              return const Padding(
-                padding: EdgeInsets.only(bottom: 14),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
                 child: Text(
-                  'All Machinery Listings',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  l10n.tr('all_machinery_listings'),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               );
             }
@@ -549,7 +573,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Vendor: ${m.vendorName} • ${m.locationText}\n₹${m.pricePerHour.toStringAsFixed(0)}/hr • ₹${m.pricePerDay.toStringAsFixed(0)}/day',
+                  '${l10n.tr('vendor_label')}: ${m.vendorName} • ${m.locationText}\n₹${m.pricePerHour.toStringAsFixed(0)}${l10n.tr('per_hour')} • ₹${m.pricePerDay.toStringAsFixed(0)}${l10n.tr('per_day')}',
                 ),
                 isThreeLine: true,
                 trailing: Wrap(
@@ -560,7 +584,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       m.isApproved ? 'Verified' : 'Unverified',
                     ),
                     IconButton(
-                      tooltip: m.isApproved ? 'Hide listing' : 'Approve listing',
+                      tooltip: m.isApproved
+                          ? l10n.tr('hide_listing')
+                          : l10n.tr('approve_listing'),
                       icon: Icon(
                         m.isApproved ? Icons.visibility : Icons.visibility_off,
                         color: m.isApproved
@@ -574,7 +600,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       m.isAvailable ? 'Available' : 'Unavailable',
                     ),
                     IconButton(
-                      tooltip: 'Delete machinery',
+                      tooltip: l10n.tr('delete'),
                       icon: const Icon(
                         Icons.delete_outline,
                         color: AppColors.error,
@@ -583,18 +609,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         final ok = await showDialog<bool>(
                           context: context,
                           builder: (ctx) => AlertDialog(
-                            title: const Text('Remove Listing'),
-                            content: Text('Delete "${m.name}" from HALA-MITRA?'),
+                            title: Text(l10n.tr('remove_listing')),
+                            content: Text(
+                              l10n.trParams(
+                                'confirm_admin_delete',
+                                {'name': m.name},
+                              ),
+                            ),
                             actions: [
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, false),
-                                child: const Text('Cancel'),
+                                child: Text(l10n.tr('cancel')),
                               ),
                               TextButton(
                                 onPressed: () => Navigator.pop(ctx, true),
-                                child: const Text(
-                                  'Delete',
-                                  style: TextStyle(color: AppColors.error),
+                                child: Text(
+                                  l10n.tr('delete'),
+                                  style: const TextStyle(color: AppColors.error),
                                 ),
                               ),
                             ],
@@ -615,12 +646,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildBookingsTab() {
     final bookingService = context.watch<BookingService>();
+    final l10n = context.watch<AppLocalizations>();
     final fmt = DateFormat('dd MMM yyyy');
     return FutureBuilder<List<BookingModel>>(
       future: bookingService.getBookings(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading all bookings...');
+          return LoadingWidget(message: l10n.tr('loading_all_bookings'));
         }
         final allBookings = snapshot.data ?? [];
         final bookings = _bookingFilter == 'All'
@@ -636,9 +668,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'All System Bookings',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                    Text(
+                      l10n.tr('all_system_bookings'),
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     SingleChildScrollView(
@@ -649,7 +684,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                           return Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: ChoiceChip(
-                              label: Text(s),
+                              label: Text(
+                                s == 'All'
+                                    ? l10n.tr('filter_all')
+                                    : l10n.trStatus(s),
+                              ),
                               selected: _bookingFilter == s,
                               selectedColor: AppColors.softGreen,
                               onSelected: (_) =>
@@ -660,11 +699,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ),
                     ),
                     if (bookings.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 24),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24),
                         child: EmptyStateWidget(
                           icon: Icons.receipt_long_outlined,
-                          title: 'No bookings match this filter',
+                          title: l10n.tr('no_bookings_filter'),
                         ),
                       ),
                   ],
@@ -686,7 +725,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  'Farmer: ${b.farmerName} → Vendor: ${b.vendorName}\n${fmt.format(b.startDate)} – ${fmt.format(b.endDate)} • ₹${b.estimatedCost.toStringAsFixed(0)}',
+                  '${l10n.tr('farmer_label')}: ${b.farmerName} → ${l10n.tr('vendor_label')}: ${b.vendorName}\n${fmt.format(b.startDate)} – ${fmt.format(b.endDate)} • ₹${b.estimatedCost.toStringAsFixed(0)}',
                 ),
                 isThreeLine: true,
                 trailing: StatusBadge.fromStatus(b.status),
@@ -700,17 +739,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildComplaintsTab() {
     final db = context.watch<DatabaseService>();
+    final l10n = context.watch<AppLocalizations>();
     return FutureBuilder<List<ComplaintModel>>(
       future: db.getComplaints(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const LoadingWidget(message: 'Loading complaints...');
+          return LoadingWidget(message: l10n.tr('loading_complaints'));
         }
         final items = snapshot.data ?? [];
         if (items.isEmpty) {
-          return const EmptyStateWidget(
+          return EmptyStateWidget(
             icon: Icons.check_circle_outline,
-            title: 'No complaints or disputes',
+            title: l10n.tr('no_complaints_disputes'),
           );
         }
         return ListView.builder(
@@ -718,11 +758,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           itemCount: items.length + 1,
           itemBuilder: (context, index) {
             if (index == 0) {
-              return const Padding(
-                padding: EdgeInsets.only(bottom: 14),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
                 child: Text(
-                  'Complaints & Disputes',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+                  l10n.tr('complaints_disputes'),
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               );
             }
@@ -757,7 +800,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'From: ${c.userName} (${c.userRole})',
+                      l10n.trParams('from_user', {
+                        'name': c.userName,
+                        'role': l10n.trStatus(c.userRole),
+                      }),
                       style: const TextStyle(
                         fontSize: 12.5,
                         color: AppColors.textMuted,
@@ -768,7 +814,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     if (c.adminRemarks.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
-                        'Admin remarks: ${c.adminRemarks}',
+                        l10n.trParams('admin_remarks', {
+                          'remarks': c.adminRemarks,
+                        }),
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: AppColors.primaryDark,
@@ -788,7 +836,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                                 ? 'Marked resolved by administrator.'
                                 : 'Updated to $status.',
                           ),
-                          child: Text(status),
+                          child: Text(l10n.trStatus(status)),
                         );
                       }).toList(),
                     ),

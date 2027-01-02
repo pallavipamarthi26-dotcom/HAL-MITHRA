@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'screens/admin/admin_dashboard_screen.dart';
+import 'screens/farmer/farmer_dashboard_screen.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/vendor/vendor_dashboard_screen.dart';
 import 'services/auth_service.dart';
 import 'services/booking_service.dart';
 import 'services/database_service.dart';
@@ -8,6 +11,7 @@ import 'services/firebase_service.dart';
 import 'utils/app_colors.dart';
 import 'utils/app_constants.dart';
 import 'utils/app_localizations.dart';
+import 'widgets/loading_widget.dart';
 
 /// Entry point of the HALA-MITRA Flutter application.
 Future<void> main() async {
@@ -33,6 +37,7 @@ class HalaMitraApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
+          fontFamilyFallback: const ['Noto Sans Telugu', 'Roboto', 'sans-serif'],
           colorScheme: ColorScheme.fromSeed(
             seedColor: AppColors.primary,
             primary: AppColors.primary,
@@ -97,8 +102,36 @@ class HalaMitraApp extends StatelessWidget {
             contentTextStyle: TextStyle(color: Colors.white),
           ),
         ),
-        home: const HomeScreen(),
+        home: const _AuthGate(),
       ),
     );
+  }
+}
+
+/// Automatically restores persistent Firebase sessions on startup and routes
+/// authenticated users to their role-specific dashboard (Farmer / Vendor / Admin).
+class _AuthGate extends StatelessWidget {
+  const _AuthGate();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthService>();
+    final l10n = context.watch<AppLocalizations>();
+
+    if (auth.isInitializing) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: LoadingWidget(message: l10n.tr('restoring_session')),
+      );
+    }
+
+    final user = auth.currentUser;
+    if (user != null && user.isActive) {
+      if (user.isAdmin) return const AdminDashboardScreen();
+      if (user.isVendor) return const VendorDashboardScreen();
+      return const FarmerDashboardScreen();
+    }
+
+    return const HomeScreen();
   }
 }

@@ -78,7 +78,8 @@ class AppUser {
   factory AppUser.fromMap(Map<String, dynamic> map, {String? id}) {
     return AppUser(
       uid: (id ?? map['uid'] ?? '').toString(),
-      fullName: (map['fullName'] ?? map['vendorName'] ?? '').toString(),
+      fullName: (map['fullName'] ?? map['name'] ?? map['vendorName'] ?? '')
+          .toString(),
       email: (map['email'] ?? '').toString(),
       phone: (map['phone'] ?? map['mobile'] ?? '').toString(),
       role: (map['role'] ?? 'farmer').toString(),

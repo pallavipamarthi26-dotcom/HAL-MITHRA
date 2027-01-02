@@ -8,9 +8,11 @@ import '../../services/booking_service.dart';
 import '../../services/database_service.dart';
 import '../../utils/app_colors.dart';
 import '../../utils/app_constants.dart';
+import '../../utils/app_localizations.dart';
 import '../../widgets/agri_background.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/custom_textfield.dart';
+import '../../widgets/language_switcher.dart';
 import '../../widgets/status_badge.dart';
 import '../monitoring/monitoring_dashboard_screen.dart';
 
@@ -83,10 +85,11 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
 
   Future<void> _submitBooking() async {
     final user = context.read<AuthService>().currentUser;
+    final l10n = context.read<AppLocalizations>();
     if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please login as a farmer to request a booking.'),
+        SnackBar(
+          content: Text(l10n.tr('login_as_farmer_to_book')),
           backgroundColor: AppColors.error,
         ),
       );
@@ -124,10 +127,8 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Booking request sent! You can track status in My Bookings.',
-          ),
+        SnackBar(
+          content: Text(l10n.tr('booking_sent_msg')),
           backgroundColor: AppColors.success,
         ),
       );
@@ -136,7 +137,9 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Could not submit booking: $e'),
+          content: Text(
+            l10n.trParams('booking_failed_msg', {'error': e.toString()}),
+          ),
           backgroundColor: AppColors.error,
         ),
       );
@@ -148,6 +151,7 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final m = widget.machinery;
+    final l10n = context.watch<AppLocalizations>();
     final dateFmt = DateFormat('dd MMM yyyy');
     final isWide = MediaQuery.of(context).size.width >= 900;
 
@@ -220,12 +224,15 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Hourly Rate',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    Text(
+                      l10n.tr('hourly_rate'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     Text(
-                      '₹${m.pricePerHour.toStringAsFixed(0)} / hour',
+                      '₹${m.pricePerHour.toStringAsFixed(0)} ${l10n.tr('per_hour')}',
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
@@ -239,12 +246,15 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Daily Rate',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    Text(
+                      l10n.tr('daily_rate'),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                     Text(
-                      '₹${m.pricePerDay.toStringAsFixed(0)} / day',
+                      '₹${m.pricePerDay.toStringAsFixed(0)} ${l10n.tr('per_day')}',
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
@@ -258,19 +268,26 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
           ),
         ),
         const SizedBox(height: 16),
-        _detailRow(Icons.storefront, 'Vendor / CHC',
-            m.organizationName.isNotEmpty
-                ? '${m.vendorName} (${m.organizationName})'
-                : m.vendorName),
-        _detailRow(Icons.location_on_outlined, 'Location', m.locationText),
+        _detailRow(
+          Icons.storefront,
+          l10n.tr('vendor_chc'),
+          m.organizationName.isNotEmpty
+              ? '${m.vendorName} (${m.organizationName})'
+              : m.vendorName,
+        ),
+        _detailRow(
+          Icons.location_on_outlined,
+          l10n.tr('location'),
+          m.locationText,
+        ),
         const SizedBox(height: 14),
-        const Text(
-          'Description',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        Text(
+          l10n.tr('description'),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Text(
-          m.description.isEmpty ? 'No description provided.' : m.description,
+          m.description.isEmpty ? l10n.tr('no_description') : m.description,
           style: const TextStyle(
             fontSize: 14,
             height: 1.5,
@@ -279,9 +296,9 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
         ),
         if (m.specifications.isNotEmpty) ...[
           const SizedBox(height: 14),
-          const Text(
-            'Specifications',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          Text(
+            l10n.tr('specifications'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(
@@ -296,7 +313,7 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
         if (m.deviceId.isNotEmpty) ...[
           const SizedBox(height: 16),
           CustomButton(
-            label: 'Track Machinery Location & Sensors',
+            label: l10n.tr('track_machinery_gps'),
             icon: Icons.gps_fixed,
             isOutlined: true,
             color: AppColors.info,
@@ -323,9 +340,9 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Request Machinery Booking',
-              style: TextStyle(
+            Text(
+              l10n.tr('request_booking'),
+              style: const TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
                 color: AppColors.primaryDark,
@@ -333,7 +350,7 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Selected: ${m.name}',
+              l10n.trParams('selected_machine', {'name': m.name}),
               style: const TextStyle(
                 fontSize: 13,
                 color: AppColors.textSecondary,
@@ -347,7 +364,7 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
                     onTap: () => _pickDate(isStart: true),
                     child: InputDecorator(
                       decoration: InputDecoration(
-                        labelText: 'Start Date',
+                        labelText: l10n.tr('start_date'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -367,7 +384,7 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
                     onTap: () => _pickDate(isStart: false),
                     child: InputDecorator(
                       decoration: InputDecoration(
-                        labelText: 'End Date',
+                        labelText: l10n.tr('end_date'),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                         ),
@@ -387,7 +404,7 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
             DropdownButtonFormField<String>(
               initialValue: _selectedActivity,
               decoration: InputDecoration(
-                labelText: 'Agricultural Activity',
+                labelText: l10n.tr('agricultural_activity'),
                 prefixIcon: const Icon(
                   Icons.eco_outlined,
                   color: AppColors.primary,
@@ -397,7 +414,12 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
                 ),
               ),
               items: AppConstants.agriculturalActivities
-                  .map((a) => DropdownMenuItem(value: a, child: Text(a)))
+                  .map(
+                    (a) => DropdownMenuItem(
+                      value: a,
+                      child: Text(l10n.trActivity(a)),
+                    ),
+                  )
                   .toList(),
               onChanged: (v) {
                 if (v != null) setState(() => _selectedActivity = v);
@@ -406,18 +428,18 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
             const SizedBox(height: 14),
             CustomTextField(
               controller: _locationCtrl,
-              label: 'Farmer Field Location',
-              hint: 'Village, landmark or survey number',
+              label: l10n.tr('farmer_field_location'),
+              hint: l10n.tr('field_location_hint'),
               prefixIcon: Icons.location_on_outlined,
               validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Please enter your field location'
+                  ? l10n.tr('val_field_location')
                   : null,
             ),
             const SizedBox(height: 14),
             CustomTextField(
               controller: _notesCtrl,
-              label: 'Additional Notes (Optional)',
-              hint: 'Acres, preferred time slot, implements needed',
+              label: l10n.tr('additional_notes'),
+              hint: l10n.tr('notes_hint'),
               prefixIcon: Icons.notes_outlined,
               maxLines: 2,
             ),
@@ -432,7 +454,10 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Estimated ($_days day${_days > 1 ? 's' : ''})',
+                    l10n.trParams('estimated_days', {
+                      'days': '$_days',
+                      'unit': l10n.tr('days_unit'),
+                    }),
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       color: AppColors.textPrimary,
@@ -452,8 +477,8 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
             const SizedBox(height: 18),
             CustomButton(
               label: m.isAvailable
-                  ? 'Send Booking Request'
-                  : 'Currently Unavailable',
+                  ? l10n.tr('send_booking_request')
+                  : l10n.tr('currently_unavailable'),
               icon: Icons.send_outlined,
               isLoading: _submitting,
               fullWidth: true,
@@ -471,6 +496,12 @@ class _MachineryDetailScreenState extends State<MachineryDetailScreen> {
         foregroundColor: Colors.white,
         surfaceTintColor: AppColors.primaryDark,
         title: Text(m.name),
+        actions: const [
+          Padding(
+            padding: EdgeInsets.only(right: 16),
+            child: Center(child: LanguageSwitcher(darkBackground: true)),
+          ),
+        ],
       ),
       body: AgriBackground(
         landscapeOpacity: 0.22,

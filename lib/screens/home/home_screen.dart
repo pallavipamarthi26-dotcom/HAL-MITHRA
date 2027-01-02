@@ -9,16 +9,19 @@ import '../../widgets/agri_background.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/demo_banner.dart';
 import '../../widgets/hala_mitra_logo.dart';
+import '../../widgets/language_switcher.dart';
 import '../admin/admin_dashboard_screen.dart';
-import '../auth/login_screen.dart';
-import '../auth/register_choice_screen.dart';
 import '../auth/farmer_register_screen.dart';
+import '../auth/login_screen.dart';
 import '../auth/vendor_register_screen.dart';
 import '../farmer/farmer_dashboard_screen.dart';
-import '../monitoring/monitoring_dashboard_screen.dart';
 import '../vendor/vendor_dashboard_screen.dart';
 
-/// Main responsive Home / Landing Page for HALA-MITRA.
+/// Clean, modern, bilingual HALA-MITRA Landing Page.
+/// - Header: Logo on left, Language Switcher + Admin Login on top-right.
+/// - Two-column Welcome Section: Farmer + Tractor illustration & intro on left,
+///   "I'm a Farmer" & "I'm a Vendor" cards on right.
+/// - Footer: Single Help Centre section.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -45,8 +48,8 @@ class HomeScreen extends StatelessWidget {
     final l10n = context.watch<AppLocalizations>();
     final auth = context.watch<AuthService>();
     final width = MediaQuery.of(context).size.width;
-    final isWide = width >= AppConstants.tabletBreakpoint;
-    final isMobile = width < AppConstants.mobileBreakpoint;
+    final isWide = width >= 920;
+    final isCompact = width < 520;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -54,737 +57,518 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
         elevation: 0,
-        toolbarHeight: 70,
-        titleSpacing: 16,
-        title: const HalaMitraLogo(size: 38),
+        toolbarHeight: 72,
+        titleSpacing: isCompact ? 10 : 16,
+        title: HalaMitraLogo(size: isCompact ? 30 : 38),
         bottom: const PreferredSize(
           preferredSize: Size.fromHeight(1),
           child: Divider(height: 1, color: AppColors.border),
         ),
         actions: [
-          // Language switcher (English / Telugu)
-          PopupMenuButton<String>(
-            tooltip: l10n.tr('language'),
-            onSelected: l10n.setLanguage,
-            icon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.language, color: AppColors.primary, size: 20),
-                if (!isMobile) ...[
-                  const SizedBox(width: 4),
-                  Text(
-                    l10n.isTelugu ? 'తెలుగు' : 'EN',
-                    style: const TextStyle(
-                      color: AppColors.primaryDark,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'en', child: Text('English')),
-              PopupMenuItem(value: 'te', child: Text('తెలుగు (Telugu)')),
-            ],
-          ),
-          const SizedBox(width: 4),
-          if (!isMobile && !auth.isLoggedIn) ...[
-            TextButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              ),
-              child: Text(
-                l10n.tr('login'),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.primaryDark,
-                ),
-              ),
-            ),
-            const SizedBox(width: 6),
+          const Center(child: LanguageSwitcher()),
+          SizedBox(width: isCompact ? 6 : 10),
+          if (auth.isLoggedIn)
             Padding(
-              padding: const EdgeInsets.only(right: 16),
+              padding: EdgeInsets.only(right: isCompact ? 10 : 16),
               child: CustomButton(
-                label: l10n.tr('register'),
-                height: 38,
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const RegisterChoiceScreen(),
-                  ),
-                ),
-              ),
-            ),
-          ] else if (auth.isLoggedIn) ...[
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: CustomButton(
-                label: isMobile ? 'Dashboard' : l10n.tr('open_dashboard'),
+                label: isCompact
+                    ? l10n.tr('nav_dashboard')
+                    : l10n.tr('open_dashboard'),
                 icon: Icons.dashboard_outlined,
                 height: 38,
                 onPressed: () =>
                     _openDashboardForRole(context, auth.currentUser!.role),
               ),
-            ),
-          ] else ...[
-            IconButton(
-              tooltip: l10n.tr('login'),
-              icon: const Icon(Icons.login, color: AppColors.primaryDark),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-        ],
-      ),
-      body: AgriBackground(
-        landscapeOpacity: 0.34,
-        child: SingleChildScrollView(
-          child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!FirebaseService.isInitialized)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1180),
-                    child: const DemoBanner(),
-                  ),
-                ),
-              ),
-
-            // HERO SECTION
-            _buildHeroSection(context, l10n, auth, isWide),
-
-            // ROLE SECTIONS (Farmer, Vendor, Admin)
-            _buildCenteredSection(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Built for the Entire Agricultural Ecosystem',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Dedicated dashboards for farmers, machinery owners / Custom Hiring Centres, and administrators.',
-                    style: TextStyle(
-                      fontSize: 14.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  LayoutBuilder(
-                    builder: (context, constraints) {
-                      final cols = constraints.maxWidth >= 900
-                          ? 3
-                          : constraints.maxWidth >= 600
-                              ? 2
-                              : 1;
-                      final cardWidth =
-                          (constraints.maxWidth - (cols - 1) * 16) / cols;
-                      return Wrap(
-                        spacing: 16,
-                        runSpacing: 16,
-                        children: [
-                          SizedBox(
-                            width: cardWidth,
-                            child: _RoleCard(
-                              icon: Icons.agriculture,
-                              title: l10n.tr('farmer_section'),
-                              description: l10n.tr('farmer_desc'),
-                              buttonLabel: l10n.tr('register_farmer'),
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const FarmerRegisterScreen(),
-                                ),
-                              ),
-                              secondaryLabel: 'Preview Farmer View',
-                              onSecondary: FirebaseService.isInitialized
-                                  ? null
-                                  : () {
-                                      auth.enterDemoSession(
-                                        AppConstants.roleFarmer,
-                                      );
-                                      _openDashboardForRole(
-                                        context,
-                                        AppConstants.roleFarmer,
-                                      );
-                                    },
-                            ),
-                          ),
-                          SizedBox(
-                            width: cardWidth,
-                            child: _RoleCard(
-                              icon: Icons.storefront,
-                              title: l10n.tr('vendor_section'),
-                              description: l10n.tr('vendor_desc'),
-                              buttonLabel: l10n.tr('register_vendor'),
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const VendorRegisterScreen(),
-                                ),
-                              ),
-                              secondaryLabel: 'Preview Vendor View',
-                              onSecondary: FirebaseService.isInitialized
-                                  ? null
-                                  : () {
-                                      auth.enterDemoSession(
-                                        AppConstants.roleVendor,
-                                      );
-                                      _openDashboardForRole(
-                                        context,
-                                        AppConstants.roleVendor,
-                                      );
-                                    },
-                            ),
-                          ),
-                          SizedBox(
-                            width: cardWidth,
-                            child: _RoleCard(
-                              icon: Icons.admin_panel_settings,
-                              title: l10n.tr('admin_section'),
-                              description: l10n.tr('admin_desc'),
-                              buttonLabel: 'Admin Login',
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const LoginScreen(),
-                                ),
-                              ),
-                              secondaryLabel: 'Preview Admin View',
-                              onSecondary: FirebaseService.isInitialized
-                                  ? null
-                                  : () {
-                                      auth.enterDemoSession(
-                                        AppConstants.roleAdmin,
-                                      );
-                                      _openDashboardForRole(
-                                        context,
-                                        AppConstants.roleAdmin,
-                                      );
-                                    },
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-
-            // KEY FEATURES / IOT MONITORING HIGHLIGHT
-            Container(
-              color: AppColors.softGreen,
-              padding: const EdgeInsets.symmetric(vertical: 42, horizontal: 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
-                  child: Column(
-                    children: [
-                      const Text(
-                        'IoT GPS & Machinery Health Monitoring',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.primaryDark,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Designed for ESP8266 NodeMCU with u-blox NEO-6M GPS, DHT22 temperature & humidity sensor, vibration sensor, gyroscope, RTC module, and OLED display.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14.5,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        alignment: WrapAlignment.center,
-                        children: const [
-                          _FeatureChip(Icons.memory, 'ESP8266 NodeMCU'),
-                          _FeatureChip(Icons.gps_fixed, 'NEO-6M GPS'),
-                          _FeatureChip(Icons.thermostat, 'DHT22 Temp/Humidity'),
-                          _FeatureChip(Icons.vibration, 'Vibration Sensor'),
-                          _FeatureChip(Icons.screen_rotation, 'Gyroscope'),
-                          _FeatureChip(Icons.schedule, 'RTC Module'),
-                          _FeatureChip(Icons.tv, 'OLED Display'),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      CustomButton(
-                        label: l10n.tr('monitoring'),
-                        icon: Icons.sensors,
+            )
+          else
+            Padding(
+              padding: EdgeInsets.only(right: isCompact ? 10 : 16),
+              child: isCompact
+                  ? Tooltip(
+                      message: l10n.tr('admin_login'),
+                      child: FilledButton.icon(
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const MonitoringDashboardScreen(),
+                            builder: (_) =>
+                                const LoginScreen(initialAdminMode: true),
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primaryDark,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.admin_panel_settings_outlined,
+                          size: 16,
+                        ),
+                        label: Text(
+                          l10n.tr('admin_login'),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
+                    )
+                  : CustomButton(
+                      label: l10n.tr('admin_login'),
+                      icon: Icons.admin_panel_settings_outlined,
+                      height: 40,
+                      color: AppColors.primaryDark,
+                      onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const LoginScreen(initialAdminMode: true),
+                        ),
+                      ),
+                    ),
             ),
-
-            // ABOUT US, CONTACT US, HELP CENTRE
-            _buildCenteredSection(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final cols = constraints.maxWidth >= 850 ? 3 : 1;
-                  final widthItem =
-                      (constraints.maxWidth - (cols - 1) * 16) / cols;
-                  return Wrap(
-                    spacing: 16,
-                    runSpacing: 16,
-                    children: [
-                      SizedBox(
-                        width: widthItem,
-                        child: _InfoCard(
-                          icon: Icons.eco,
-                          title: l10n.tr('about_us'),
-                          body:
-                              'HALA-MITRA bridges the gap between small/marginal farmers and Custom Hiring Centres (CHCs). By combining online machinery rental with low-cost IoT telemetry, we promote timely farming, fair pricing, and better equipment upkeep.',
-                        ),
-                      ),
-                      SizedBox(
-                        width: widthItem,
-                        child: _InfoCard(
-                          icon: Icons.contact_support_outlined,
-                          title: l10n.tr('contact_us'),
-                          body:
-                              'Email: ${AppConstants.supportEmail}\nPhone: ${AppConstants.supportPhone}\nLocation: ${AppConstants.supportLocation}\n\nReach out for CHC onboarding, student project demos, or technical help.',
-                        ),
-                      ),
-                      SizedBox(
-                        width: widthItem,
-                        child: _InfoCard(
-                          icon: Icons.help_outline,
-                          title: l10n.tr('help_centre'),
-                          body:
-                              '• How to book: Register as a Farmer, search by category/location, pick dates, and send a booking request.\n• Vendors: Add machinery photos & rates, manage requests, and log maintenance.\n• Firebase setup: See docs/FIREBASE_SETUP.md.',
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-
-            // FOOTER
-            Container(
-              color: AppColors.primaryDark,
-              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1180),
-                  child: Column(
-                    children: [
-                      const HalaMitraLogo(size: 36, lightText: true),
-                      const SizedBox(height: 10),
-                      Text(
-                        AppConstants.tagline,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontSize: 13.5,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        '© 2026 HALA-MITRA • Built with Flutter & Firebase • Ready for Web & Android',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.65),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
+        ],
       ),
-      ),
-    );
-  }
-
-  Widget _buildHeroSection(
-    BuildContext context,
-    AppLocalizations l10n,
-    AuthService auth,
-    bool isWide,
-  ) {
-    final textBlock = Column(
-      crossAxisAlignment:
-          isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-      children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.softGreen,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: AppColors.primary.withValues(alpha: 0.25),
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+      body: AgriBackground(
+        landscapeOpacity: 0.28,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(Icons.verified, size: 16, color: AppColors.primary),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  l10n.tr('tagline'),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.primaryDark,
+              if (!FirebaseService.isInitialized)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1180),
+                      child: const DemoBanner(),
+                    ),
+                  ),
+                ),
+
+              // MAIN TWO-COLUMN WELCOME SECTION
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  vertical: isWide ? 44 : 26,
+                  horizontal: 20,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: isWide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(
+                                flex: 6,
+                                child: _buildLeftWelcome(l10n, isWide),
+                              ),
+                              const SizedBox(width: 36),
+                              Expanded(
+                                flex: 5,
+                                child: _buildRightRoleCards(
+                                  context,
+                                  l10n,
+                                  auth,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildLeftWelcome(l10n, isWide),
+                              const SizedBox(height: 28),
+                              _buildRightRoleCards(context, l10n, auth),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+
+              // FOOTER: SINGLE HELP CENTRE SECTION
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.92),
+                  border: const Border(
+                    top: BorderSide(color: AppColors.border),
+                  ),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 36,
+                  horizontal: 20,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1180),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: AppColors.paleGreen,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.help_outline,
+                                color: AppColors.primaryDark,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.tr('help_centre'),
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primaryDark,
+                                    ),
+                                  ),
+                                  Text(
+                                    l10n.tr('help_centre_subtitle'),
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final cols = constraints.maxWidth >= 850 ? 3 : 1;
+                            final cardW =
+                                (constraints.maxWidth - (cols - 1) * 16) / cols;
+                            return Wrap(
+                              spacing: 16,
+                              runSpacing: 14,
+                              children: [
+                                SizedBox(
+                                  width: cardW,
+                                  child: _HelpTile(
+                                    icon: Icons.agriculture,
+                                    title: l10n.tr('help_farmer_q'),
+                                    body: l10n.tr('help_farmer_a'),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: cardW,
+                                  child: _HelpTile(
+                                    icon: Icons.storefront,
+                                    title: l10n.tr('help_vendor_q'),
+                                    body: l10n.tr('help_vendor_a'),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: cardW,
+                                  child: _HelpTile(
+                                    icon: Icons.support_agent_outlined,
+                                    title: l10n.tr('help_support_q'),
+                                    body: l10n.tr('help_support_a'),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        Text(
-          l10n.tr('welcome_title'),
-          textAlign: isWide ? TextAlign.left : TextAlign.center,
-          style: TextStyle(
-            fontSize: isWide ? 42 : 30,
-            fontWeight: FontWeight.w900,
-            height: 1.15,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          l10n.tr('welcome_subtitle'),
-          textAlign: isWide ? TextAlign.left : TextAlign.center,
-          style: const TextStyle(
-            fontSize: 16,
-            height: 1.55,
-            color: AppColors.textSecondary,
-          ),
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          alignment: isWide ? WrapAlignment.start : WrapAlignment.center,
-          children: [
-            CustomButton(
-              label: auth.isLoggedIn
-                  ? l10n.tr('open_dashboard')
-                  : l10n.tr('login'),
-              icon: auth.isLoggedIn ? Icons.dashboard : Icons.login,
-              onPressed: () {
-                if (auth.isLoggedIn) {
-                  _openDashboardForRole(context, auth.currentUser!.role);
-                } else {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  );
-                }
-              },
-            ),
-            CustomButton(
-              label: l10n.tr('register'),
-              icon: Icons.person_add_alt_1,
-              isOutlined: true,
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const RegisterChoiceScreen()),
-              ),
-            ),
-            CustomButton(
-              label: 'GPS Monitor',
-              icon: Icons.location_on_outlined,
-              isOutlined: true,
-              color: AppColors.primaryDark,
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const MonitoringDashboardScreen(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
+      ),
     );
+  }
 
-    final heroGraphic = Container(
-      padding: const EdgeInsets.all(22),
+  Widget _buildLeftWelcome(AppLocalizations l10n, bool isWide) {
+    return Container(
+      padding: EdgeInsets.all(isWide ? 28 : 20),
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.2),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
+            color: AppColors.primaryDark.withValues(alpha: 0.18),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
           ),
         ],
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment:
+            isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
           const AgriIllustration(
             assetPath: 'assets/images/farmer_welcome.jpg',
-            height: 175,
+            height: 230,
             width: double.infinity,
             fallbackIcon: Icons.agriculture,
-            borderRadius: 18,
+            borderRadius: 20,
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Smart Machinery Rental',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Tractors • Rotavators • Harvesters • Seed Drills',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.9),
-              fontSize: 13,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: const [
-              Expanded(child: _HeroStat(value: '8+', label: 'Categories')),
-              SizedBox(width: 8),
-              Expanded(child: _HeroStat(value: 'GPS', label: 'Tracking')),
-              SizedBox(width: 8),
-              Expanded(child: _HeroStat(value: 'IoT', label: 'Health')),
-            ],
-          ),
-        ],
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 42, horizontal: 20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: isWide
-              ? Row(
-                  children: [
-                    Expanded(flex: 6, child: textBlock),
-                    const SizedBox(width: 40),
-                    Expanded(flex: 4, child: heroGraphic),
-                  ],
-                )
-              : Column(
-                  children: [
-                    textBlock,
-                    const SizedBox(height: 28),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 420),
-                      child: heroGraphic,
-                    ),
-                  ],
-                ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCenteredSection({required Widget child}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1180),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroStat extends StatelessWidget {
-  final String value;
-  final String label;
-
-  const _HeroStat({required this.value, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 16,
-            ),
-          ),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.85),
-              fontSize: 11.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoleCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String description;
-  final String buttonLabel;
-  final VoidCallback onPressed;
-  final String? secondaryLabel;
-  final VoidCallback? onSecondary;
-
-  const _RoleCard({
-    required this.icon,
-    required this.title,
-    required this.description,
-    required this.buttonLabel,
-    required this.onPressed,
-    this.secondaryLabel,
-    this.onSecondary,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+          const SizedBox(height: 22),
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.softGreen,
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.25),
+              ),
             ),
-            child: Icon(icon, color: AppColors.primary, size: 28),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.eco,
+                  size: 16,
+                  color: AppColors.primaryLight,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    l10n.tr('welcome_subtitle'),
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryLight,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           Text(
-            title,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
+            l10n.tr('welcome_title'),
+            textAlign: isWide ? TextAlign.left : TextAlign.center,
+            style: TextStyle(
+              fontSize: isWide ? 36 : 28,
+              fontWeight: FontWeight.w900,
+              height: 1.15,
+              color: Colors.white,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
-            description,
-            style: const TextStyle(
-              fontSize: 13.5,
-              height: 1.5,
-              color: AppColors.textSecondary,
+            l10n.tr('welcome_desc'),
+            textAlign: isWide ? TextAlign.left : TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              height: 1.55,
+              color: Colors.white.withValues(alpha: 0.92),
             ),
           ),
-          const SizedBox(height: 18),
-          CustomButton(
-            label: buttonLabel,
-            onPressed: onPressed,
-            fullWidth: true,
-          ),
-          if (onSecondary != null && secondaryLabel != null) ...[
-            const SizedBox(height: 8),
-            CustomButton(
-              label: secondaryLabel!,
-              isOutlined: true,
-              onPressed: onSecondary,
-              fullWidth: true,
-            ),
-          ],
         ],
       ),
     );
   }
+
+  Widget _buildRightRoleCards(
+    BuildContext context,
+    AppLocalizations l10n,
+    AuthService auth,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HoverRoleCard(
+          icon: Icons.agriculture,
+          title: l10n.tr('im_farmer'),
+          description: l10n.tr('im_farmer_desc'),
+          loginLabel: l10n.tr('login'),
+          registerLabel: l10n.tr('register'),
+          onLogin: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const LoginScreen(
+                roleHint: AppConstants.roleFarmer,
+              ),
+            ),
+          ),
+          onRegister: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const FarmerRegisterScreen(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        _HoverRoleCard(
+          icon: Icons.storefront,
+          title: l10n.tr('im_vendor'),
+          description: l10n.tr('im_vendor_desc'),
+          loginLabel: l10n.tr('login'),
+          registerLabel: l10n.tr('register'),
+          onLogin: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const LoginScreen(
+                roleHint: AppConstants.roleVendor,
+              ),
+            ),
+          ),
+          onRegister: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const VendorRegisterScreen(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _FeatureChip extends StatelessWidget {
+class _HoverRoleCard extends StatefulWidget {
   final IconData icon;
-  final String label;
+  final String title;
+  final String description;
+  final String loginLabel;
+  final String registerLabel;
+  final VoidCallback onLogin;
+  final VoidCallback onRegister;
 
-  const _FeatureChip(this.icon, this.label);
+  const _HoverRoleCard({
+    required this.icon,
+    required this.title,
+    required this.description,
+    required this.loginLabel,
+    required this.registerLabel,
+    required this.onLogin,
+    required this.onRegister,
+  });
+
+  @override
+  State<_HoverRoleCard> createState() => _HoverRoleCardState();
+}
+
+class _HoverRoleCardState extends State<_HoverRoleCard> {
+  bool _hovered = false;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 17, color: AppColors.primary),
-          const SizedBox(width: 7),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
-            ),
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0.0, _hovered ? -3.0 : 0.0, 0.0),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: _hovered ? AppColors.primary : AppColors.border,
+            width: _hovered ? 1.6 : 1.0,
           ),
-        ],
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryDark.withValues(
+                alpha: _hovered ? 0.14 : 0.07,
+              ),
+              blurRadius: _hovered ? 22 : 14,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [AppColors.paleGreen, AppColors.lightGreenBg],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    widget.icon,
+                    color: AppColors.primaryDark,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              widget.description,
+              style: const TextStyle(
+                fontSize: 14.5,
+                height: 1.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: CustomButton(
+                    label: widget.loginLabel,
+                    icon: Icons.login,
+                    height: 44,
+                    onPressed: widget.onLogin,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: CustomButton(
+                    label: widget.registerLabel,
+                    icon: Icons.person_add_alt_1,
+                    height: 44,
+                    isOutlined: true,
+                    onPressed: widget.onRegister,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _InfoCard extends StatelessWidget {
+class _HelpTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String body;
 
-  const _InfoCard({
+  const _HelpTile({
     required this.icon,
     required this.title,
     required this.body,
@@ -793,10 +577,10 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -804,24 +588,26 @@ class _InfoCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: AppColors.primary, size: 22),
+              Icon(icon, size: 19, color: AppColors.primary),
               const SizedBox(width: 8),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDark,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           Text(
             body,
             style: const TextStyle(
-              fontSize: 13.5,
-              height: 1.55,
+              fontSize: 13,
+              height: 1.5,
               color: AppColors.textSecondary,
             ),
           ),

@@ -17,12 +17,14 @@ import 'firebase_service.dart';
 class AuthService extends ChangeNotifier {
   AppUser? _currentUser;
   bool _isLoading = false;
+  bool _isInitializing = false;
   bool _isDemoSession = false;
   String? _errorMessage;
 
   AppUser? get currentUser => _currentUser;
   bool get isLoggedIn => _currentUser != null;
   bool get isLoading => _isLoading;
+  bool get isInitializing => _isInitializing;
   bool get isDemoMode => !FirebaseService.isInitialized;
   bool get isDemoSession => _isDemoSession;
   String? get errorMessage => _errorMessage;
@@ -32,17 +34,35 @@ class AuthService extends ChangeNotifier {
   }
 
   AuthService() {
-    _listenToAuthChanges();
+    _initSession();
   }
 
-  void _listenToAuthChanges() {
+  Future<void> _initSession() async {
     if (!FirebaseService.isInitialized) return;
+    _isInitializing = true;
+    notifyListeners();
+
+    if (kIsWeb) {
+      try {
+        await FirebaseAuth.instance.setPersistence(Persistence.LOCAL);
+      } catch (e) {
+        debugPrint('Web persistence setup note: $e');
+      }
+    }
+
+    final currentFbUser = FirebaseAuth.instance.currentUser;
+    if (currentFbUser != null) {
+      await _loadUserProfile(currentFbUser.uid);
+    }
+    _isInitializing = false;
+    notifyListeners();
+
     FirebaseAuth.instance.authStateChanges().listen((User? fbUser) async {
       if (fbUser == null) {
         _currentUser = null;
         _isDemoSession = false;
         notifyListeners();
-      } else {
+      } else if (_currentUser?.uid != fbUser.uid) {
         await _loadUserProfile(fbUser.uid);
       }
     });
@@ -81,7 +101,37 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Sign in with email and password via Firebase Authentication.
+  static const Map<String, String> _adminUsernameToEmail = {
+    'swapna': 'saiswapnamothukuri@gmail.com',
+  };
+
+  /// Exposes mapped email for an admin username (for testing/verification).
+  static String? resolveAdminEmail(String adminName) {
+    final normalized = adminName.trim().toLowerCase();
+    return _adminUsernameToEmail[normalized];
+  }
+
+  /// Validates an admin Firestore document strictly against Firebase Auth UID,
+  /// role == 'admin', and isActive == true.
+  static String? validateAdminDocument({
+    required String authUid,
+    required String docId,
+    required Map<String, dynamic>? data,
+  }) {
+    if (data == null || docId != authUid) {
+      return 'Admin profile UID does not match your Firebase Authentication UID.';
+    }
+    final role = (data['role'] ?? '').toString().trim().toLowerCase();
+    if (role != AppConstants.roleAdmin) {
+      return 'Access denied: this account does not have administrator role.';
+    }
+    if (data['isActive'] != true) {
+      return 'Administrator account is currently inactive.';
+    }
+    return null;
+  }
+
+  /// Sign in with email and password via Firebase Authentication (Farmer / Vendor).
   Future<bool> login({
     required String email,
     required String password,
@@ -118,6 +168,86 @@ class AuthService extends ChangeNotifier {
       return false;
     } catch (e) {
       _errorMessage = 'Login failed: $e';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Secure Admin Login using Admin Name + Password.
+  /// Maps the Admin username to the registered Admin email, authenticates via
+  /// Firebase Authentication, and verifies UID match, role == 'admin', and
+  /// isActive == true in Firestore before granting access.
+  Future<bool> loginAdmin({
+    required String adminName,
+    required String password,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final mappedEmail = resolveAdminEmail(adminName);
+    if (mappedEmail == null) {
+      _isLoading = false;
+      _errorMessage = 'Invalid Admin Name. Please check and try again.';
+      notifyListeners();
+      return false;
+    }
+
+    if (!FirebaseService.isInitialized) {
+      _isLoading = false;
+      _errorMessage =
+          'Firebase is not configured yet. Configure Firebase or use Demo Mode.';
+      notifyListeners();
+      return false;
+    }
+
+    try {
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: mappedEmail,
+        password: password,
+      );
+      final fbUser = credential.user;
+      if (fbUser == null) {
+        _isLoading = false;
+        _errorMessage = 'Authentication failed. No user returned.';
+        notifyListeners();
+        return false;
+      }
+
+      final doc = await FirebaseFirestore.instance
+          .collection(AppConstants.colUsers)
+          .doc(fbUser.uid)
+          .get();
+
+      final validationError = validateAdminDocument(
+        authUid: fbUser.uid,
+        docId: doc.id,
+        data: doc.exists ? doc.data() : null,
+      );
+
+      if (validationError != null) {
+        await FirebaseAuth.instance.signOut();
+        _currentUser = null;
+        _isDemoSession = false;
+        _errorMessage = validationError;
+        _isLoading = false;
+        notifyListeners();
+        return false;
+      }
+
+      _currentUser = AppUser.fromMap(doc.data()!, id: doc.id);
+      _isDemoSession = false;
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _errorMessage = _friendlyAuthError(e.code);
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _errorMessage = 'Admin login failed: $e';
       _isLoading = false;
       notifyListeners();
       return false;
